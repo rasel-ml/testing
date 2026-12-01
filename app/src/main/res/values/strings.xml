@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FontLens</string>
+    <string name="library">Library</string>
+    <string name="favorites">Favorites</string>
+    <string name="settings">Settings</string>
+    <string name="preview">Preview</string>
+    <string name="glyph_map">Glyph Map</string>
+    <string name="metadata">Metadata</string>
+    <string name="font_info">Font Info</string>
+    <string name="edit_metadata">Edit Metadata</string>
+    <string name="add_fonts">Add Fonts</string>
+    <string name="search_fonts">Search fonts…</string>
+    <string name="no_fonts">No fonts added yet.\nTap + to add fonts.</string>
+    <string name="no_favorites">No favorites yet.\nStar a font to save it here.</string>
+    <string name="tap_to_type">Tap here to type freely…</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="pref_glyph_show_all">Show All Unicode Glyphs</string>
+    <string name="pref_glyph_show_all_summary">When off, shows only glyphs supported by the font</string>
+    <string name="delete">Delete</string>
+    <string name="non_destructive_note">* Do not edit if you dont have proper rights.</string>
+    <string name="yes">✓ Yes</string>
+    <string name="no_str">✗ No</string>
+    <string name="style_support">STYLE SUPPORT</string>
+    <string name="technical">TECHNICAL</string>
+    <string name="bold_support">Bold Support</string>
+    <string name="italic_support">Italic Support</string>
+    <string name="condensed_support">Condensed Support</string>
+    <string name="extended_support">Extended Support</string>
+    <string name="monospaced">Monospaced</string>
+    <string name="num_glyphs">Glyphs</string>
+    <string name="weight_class">Weight Class</string>
+    <string name="units_per_em">Units per Em</string>
+    <string name="italic_angle">Italic Angle</string>
+    <string name="supported_chars">Supported Characters</string>
+    <string name="font_tables">Tables</string>
+    <!-- Preview screen tooltips -->
+    <string name="tooltip_font_info">Font Info</string>
+    <string name="tooltip_font_metadata">Font Metadata</string>
+    <string name="tooltip_glyph_map">Glyph Map</string>
+    <string name="tooltip_delete">Delete</string>
+    <string name="tooltip_favorite">Add to Favourites</string>
+    <string name="tooltip_reset">Reset</string>
+    <string name="tooltip_bold">Bold</string>
+    <string name="tooltip_italic">Italic</string>
+    <string name="tooltip_alignment">Alignment</string>
+    <string name="tooltip_text_color">Text Color</string>
+    <string name="tooltip_bg_color">Background Color</string>
+    <string name="tooltip_bg_image">Background Image</string>
+    <string name="tooltip_capture">Capture</string>
+
+    <!-- Library / favorites list -->
+    <string name="folder_root">/ (root)</string>
+    <string name="chip_default">Default</string>
+    <string name="no_results">No fonts match your search.</string>
+    <string name="select_all">All</string>
+    <string name="selected_count">%1$d / %2$d selected</string>
+    <string name="selected_count_zero">0 selected</string>
+    <string name="cd_open_folders">Open folder list</string>
+    <string name="cd_sort">Sort</string>
+    <string name="cd_toggle_theme">Toggle light/dark theme</string>
+    <string name="cd_add_to_favorites">Add selected to favorites</string>
+    <string name="cd_remove_from_favorites">Remove selected from favorites</string>
+    <string name="toast_added_favorites">%d added to favorites</string>
+    <string name="toast_removed_favorites">%d removed from favorites</string>
+    <string name="toast_removed">%d removed from library</string>
+    <string name="toast_deleted_all">%d file(s) deleted</string>
+    <string name="toast_deleted_some">Deleted %1$d of %2$d files</string>
+    <string name="toast_delete_failed">Nothing was deleted (cancelled or not permitted)</string>
+    <string name="scan_progress">Loading fonts… %1$d / %2$d · %3$s</string>
+    <string name="scan_none">No font files found in %s</string>
+    <string name="scan_done">%1$d new font(s) added (%2$d found in %3$s)</string>
+    <string name="scan_unreadable">Couldn\'t read %s</string>
+    <string name="folder_permission_failed">Couldn\'t keep access to that folder. Please pick it again.</string>
+    <string name="delete_n_title">Delete %d font(s)?</string>
+    <string name="delete_n_message">Choose how to remove the selected fonts.</string>
+    <string name="delete_from_storage">Delete from storage</string>
+    <string name="remove_from_library">Remove from library</string>
+    <string name="perm_delete_n_title">Permanently delete %d font(s)?</string>
+    <string name="cannot_be_undone">This cannot be undone.</string>
+    <string name="delete_dialog_message">What would you like to do with this font?</string>
+    <string name="perm_delete_title">Permanently delete</string>
+    <string name="perm_delete_message">Delete \"%s\" from your device?\n\nThis cannot be undone.</string>
+
+    <!-- Main activity / drawer -->
+    <string name="press_back_again">Press back again to exit</string>
+    <string name="remove_folder_title">Remove folder</string>
+    <string name="remove_folder_message">Remove \"%s\" and all its fonts from the library? Your files are not deleted.</string>
+    <string name="remove">Remove</string>
+    <string name="edit_sample_texts">Edit Sample Texts</string>
+    <string name="drawer_title">Font Folders</string>
+    <string name="drawer_empty">No folders added yet.\nTap + to add fonts.</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">APPEARANCE</string>
+    <string name="settings_display">DISPLAY</string>
+    <string name="settings_sample_text">SAMPLE TEXT</string>
+    <string name="settings_language_detection">LANGUAGE DETECTION</string>
+    <string name="settings_folder_scanning">FOLDER SCANNING</string>
+    <string name="settings_about">ABOUT</string>
+    <string name="settings_theme_color">Theme Color</string>
+    <string name="settings_theme_color_desc">Choose an accent color for the app</string>
+    <string name="settings_theme_mode">Theme Mode</string>
+    <string name="settings_theme_mode_desc">System Default follows your device setting</string>
+    <string name="theme_system">System Default</string>
+    <string name="theme_day">Day Mode</string>
+    <string name="theme_night">Night Mode</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_red">Red</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="settings_builtin_sample">Use Built-in Sample Text</string>
+    <string name="settings_builtin_sample_on">ON: the font\'s embedded sample text is shown when available</string>
+    <string name="settings_builtin_sample_off">OFF: your own sample texts (by language priority) are used</string>
+    <string name="settings_edit_samples_desc">Edit texts and set language priority order</string>
+    <string name="settings_threshold_title">Language support threshold: %d%%</string>
+    <string name="settings_threshold_desc">How much of a script a font must cover before it is listed for it. Lower shows more languages; higher is stricter.</string>
+    <string name="settings_reanalyse">Re-analyse all fonts</string>
+    <string name="settings_reanalyse_desc">Applies the threshold to fonts already in your library.</string>
+    <string name="settings_reanalyse_started">Re-analysing your fonts…</string>
+    <string name="settings_recursive">Scan Subfolders Recursively</string>
+    <string name="settings_recursive_desc">When on, fonts inside subfolders are also loaded (applies from the next scan)</string>
+    <string name="settings_version">Version %s</string>
+    <string name="settings_formats_note">Supported formats: TTF, OTF, TTC. WOFF/WOFF2 are not supported.</string>
+
+    <!-- Preview -->
+    <string name="apply">Apply</string>
+    <string name="font_color">Font Color</string>
+    <string name="background_color">Background Color</string>
+    <string name="font_size_sp">%dsp</string>
+    <string name="align_left">Align left</string>
+    <string name="align_center">Align center</string>
+    <string name="align_right">Align right</string>
+    <string name="align_justify">Justify</string>
+    <string name="not_supported_font">Not a supported font file (TTF, OTF and TTC only)</string>
+    <string name="font_load_failed">This font could not be loaded for preview</string>
+    <string name="add_to_library">+ Add</string>
+    <string name="added_to_library">Added to library</string>
+    <string name="add_failed">Couldn\'t add this font</string>
+    <string name="image_load_failed">Could not load image</string>
+    <string name="capture_saved">Saved to Pictures/FontLens</string>
+    <string name="capture_failed">Save failed: %s</string>
+    <string name="capture_permission_denied">Storage permission is needed to save the image</string>
+
+    <!-- Metadata -->
+    <string name="meta_family">Family</string>
+    <string name="meta_subfamily">Subfamily</string>
+    <string name="meta_full_name">Full Name</string>
+    <string name="meta_version">Version</string>
+    <string name="meta_postscript">PostScript</string>
+    <string name="meta_manufacturer">Manufacturer</string>
+    <string name="meta_designer">Designer</string>
+    <string name="meta_description">Description</string>
+    <string name="meta_trademark">Trademark</string>
+    <string name="meta_license">License</string>
+    <string name="meta_license_url">License URL</string>
+    <string name="meta_vendor_url">Vendor URL</string>
+    <string name="meta_designer_url">Designer URL</string>
+    <string name="meta_sample_text">Sample Text</string>
+    <string name="meta_unknown">Other</string>
+    <string name="meta_saved">Metadata saved</string>
+    <string name="meta_save_failed">Couldn\'t save: %s</string>
+
+    <!-- Glyph map -->
+    <string name="copied">Copied: %s</string>
+    <string name="glyph_loading">Loading…</string>
+    <string name="no_results_short">No results</string>
+    <string name="font_size_sp_default">32sp</string>
+    <string name="hidden_below">  Hidden below  </string>
+
+    <!-- Sort / dialogs / misc -->
+    <string name="sort_by">SORT BY</string>
+    <string name="sort_name_asc">Name  A → Z</string>
+    <string name="sort_name_desc">Name  Z → A</string>
+    <string name="sort_date_asc">Date  Oldest first</string>
+    <string name="sort_date_desc">Date  Newest first</string>
+    <string name="sort_folder">Folder</string>
+    <string name="delete_permanently">Delete Permanently</string>
+    <string name="edit_action">✎ Edit</string>
+    <string name="no_metadata">No metadata found in this font.</string>
+    <string name="sample_manager_hint">Long-press and drag to reorder. Order sets language priority throughout the app.</string>
+    <string name="cd_decrease_size">Decrease text size</string>
+    <string name="cd_increase_size">Increase text size</string>
+    <string name="cd_previous_page">Previous page</string>
+    <string name="cd_next_page">Next page</string>
+    <string name="cd_reload_folder">Rescan folder</string>
+</resources>
