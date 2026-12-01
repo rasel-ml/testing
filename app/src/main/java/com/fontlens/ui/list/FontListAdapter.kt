@@ -100,9 +100,9 @@ class FontListAdapter(
                 a is FontListItem.FolderHeader && b is FontListItem.FolderHeader -> a.path == b.path
                 else -> false
             }
-            // FontItem is immutable and the repository reuses instances, so identity is enough (and cheap).
+            // FontItem is immutable and the repository reuses instances, so equals() returns on its identity check.
             override fun areContentsTheSame(a: FontListItem, b: FontListItem) = when {
-                a is FontListItem.Font && b is FontListItem.Font -> a.font === b.font
+                a is FontListItem.Font && b is FontListItem.Font -> a.font == b.font
                 else -> a == b
             }
         }

@@ -1,5 +1,6 @@
 package com.fontlens.utils
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -58,6 +59,7 @@ object ThemeManager {
     }
 
     /** Call right after `setTheme(themeResId(...))` and before `super.onCreate`: reads colors from that theme. */
+    @SuppressLint("ResourceType")   // indices into the attrs array above, not resource ids
     fun applyTheme(context: Context) {
         val attrs = intArrayOf(
             R.attr.bgPrimary, R.attr.bgSurface, R.attr.bgElevated, R.attr.bgSidebar,

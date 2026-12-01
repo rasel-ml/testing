@@ -302,6 +302,8 @@ class PreviewFragment : Fragment() {
         }
     }
 
+    // Layout.JUSTIFICATION_MODE_* are the right constants below API 29 (minSdk is 26); lint only knows LineBreaker.
+    @android.annotation.SuppressLint("WrongConstant")
     private fun applyAlign() {
         val a = PreviewState.textAlign
         val h = when (a) {
