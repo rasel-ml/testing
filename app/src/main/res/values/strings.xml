@@ -46,8 +46,7 @@
     <string name="tooltip_italic">Italic</string>
     <string name="tooltip_alignment">Alignment</string>
     <string name="tooltip_text_color">Text Color</string>
-    <string name="tooltip_bg_color">Background Color</string>
-    <string name="tooltip_bg_image">Background Image</string>
+    <string name="tooltip_background">Background</string>
     <string name="tooltip_capture">Capture</string>
 
     <!-- Library / favorites list -->
@@ -185,4 +184,18 @@
     <string name="cd_previous_page">Previous page</string>
     <string name="cd_next_page">Next page</string>
     <string name="cd_reload_folder">Rescan folder</string>
+    <string name="bg_button">Bg</string>
+    <string name="background">Background</string>
+    <string name="tab_solid">Solid</string>
+    <string name="tab_gradient">Gradient</string>
+    <string name="tab_texture">Texture</string>
+    <string name="grad_linear">Linear</string>
+    <string name="grad_horizontal">Horizontal</string>
+    <string name="grad_diagonal">Diagonal</string>
+    <string name="grad_radial">Radial</string>
+    <string name="grad_sweep">Sweep</string>
+    <string name="gradient_need_two">Select at least two colors</string>
+    <string name="gradient_hint">Tap colors in the order you want them</string>
+    <string name="add_custom_color">Custom color</string>
+    <string name="texture_custom_image">Choose your own image</string>
 </resources>

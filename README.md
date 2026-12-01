@@ -36,3 +36,5 @@ No laptop or desktop computer was used in the development of this project.
 Copyright (C) 2026 Md. Rasel Molla
 
 FontLens is free software licensed under the [GNU General Public License (GPL)](LICENSE).
+## Preview backgrounds and font colour
+The **Bg** button offers solid colours, multi-colour gradients (linear, horizontal, diagonal, radial, sweep) and seamless textures (`app/src/main/assets/textures`), or your own image. The font colour button supports solid colours and gradients applied to the text.

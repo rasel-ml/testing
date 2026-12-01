@@ -16,8 +16,21 @@ import com.fontlens.R
 /** HSV colour picker dialog: saturation/value square + hue bar + hex field. */
 object ColorPickerDialog {
 
-    @SuppressLint("ClickableViewAccessibility")
+    /** The picker UI plus a getter for the colour currently chosen (so it can live inside other dialogs). */
+    class Content(val view: android.view.View, val color: () -> Int)
+
     fun show(ctx: Context, title: String, initial: Int, onPick: (Int) -> Unit) {
+        val content = createContent(ctx, initial)
+        android.app.AlertDialog.Builder(ctx)
+            .setTitle(title)
+            .setView(content.view)
+            .setPositiveButton(R.string.apply) { _, _ -> onPick(content.color()) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    fun createContent(ctx: Context, initial: Int): Content {
         val dp  = ctx.resources.displayMetrics.density
 
         val hsv = FloatArray(3)
@@ -302,11 +315,6 @@ object ColorPickerDialog {
             addView(previewRow)
         }
 
-        android.app.AlertDialog.Builder(ctx)
-            .setTitle(title)
-            .setView(container)
-            .setPositiveButton(R.string.apply) { _, _ -> onPick(currentColor()) }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        return Content(container) { currentColor() }
     }
 }

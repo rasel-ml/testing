@@ -67,6 +67,12 @@ object PreviewState {
     var bgColor: Int? = null
     var textAlign = ALIGN_LEFT
     var bgImageUri: Uri? = null
+
+    enum class BgKind { SOLID, GRADIENT, TEXTURE, IMAGE }
+    var bgKind = BgKind.SOLID
+    var bgGradient: GradientSpec? = null
+    var bgTexture: String? = null
+    var fontGradient: GradientSpec? = null
 }
 
 /**
@@ -90,8 +96,8 @@ class PreviewFragment : Fragment() {
     private val pickImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && _binding != null) {
             PreviewState.bgImageUri = uri
-            PreviewState.bgColor = null
-            applyBgImage(uri)
+            PreviewState.bgKind = PreviewState.BgKind.IMAGE
+            applyColors()
         }
     }
 
@@ -169,22 +175,34 @@ class PreviewFragment : Fragment() {
         }
         binding.btnReset.setOnClickListener { resetStyle(); applyAll() }
         binding.btnCapture.setOnClickListener { capture() }
-        binding.btnBgImage.setOnClickListener { pickImage.launch("image/*") }
         binding.btnAlign.setOnClickListener { showAlignPopup(it) }
 
         binding.btnBold.setOnClickListener { PreviewState.isBold = !PreviewState.isBold; applyTypeface(); updateStyleButtons() }
         binding.btnItalic.setOnClickListener { PreviewState.isItalic = !PreviewState.isItalic; applyTypeface(); updateStyleButtons() }
 
         binding.btnFontColor.setOnClickListener {
-            ColorPickerDialog.show(requireContext(), getString(R.string.font_color), fontColor()) { c ->
-                PreviewState.fontColor = c; applyColors()
-            }
+            StyleDialog.showFontColor(requireContext(), fontColor(), PreviewState.fontGradient,
+                onSolid = { c -> PreviewState.fontColor = c; PreviewState.fontGradient = null; applyColors() },
+                onGradient = { g -> PreviewState.fontGradient = g; applyColors() })
         }
-        binding.btnBgColor.setOnClickListener {
-            ColorPickerDialog.show(requireContext(), getString(R.string.background_color), bgColor()) { c ->
-                PreviewState.bgColor = c; PreviewState.bgImageUri = null; applyColors()
-            }
+        binding.btnBg.setOnClickListener {
+            val ps = PreviewState
+            StyleDialog.showBackground(requireContext(), viewLifecycleOwner.lifecycleScope, bgColor(), ps.bgGradient,
+                if (ps.bgKind == PreviewState.BgKind.TEXTURE) ps.bgTexture else null,
+                onSolid = { c -> ps.bgColor = c; ps.bgKind = PreviewState.BgKind.SOLID; applyColors() },
+                onGradient = { g -> ps.bgGradient = g; ps.bgKind = PreviewState.BgKind.GRADIENT; applyColors() },
+                onTexture = { t -> ps.bgTexture = t; ps.bgKind = PreviewState.BgKind.TEXTURE; applyColors() },
+                onCustomImage = { pickImage.launch("image/*") })
         }
+        // keep the text gradient aligned with the text whenever it is re-laid out or edited
+        binding.etPreview.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or2, ob ->
+            if (r - l != or2 - ol || b - t != ob - ot) updateTextShader()
+        }
+        binding.etPreview.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) { _binding?.etPreview?.post { _binding?.let { updateTextShader() } } }
+        })
 
         binding.seekbarSize.max = PreviewState.MAX_SIZE - PreviewState.MIN_SIZE
         binding.seekbarSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -207,8 +225,7 @@ class PreviewFragment : Fragment() {
         tooltip(binding.btnItalic, R.string.tooltip_italic)
         tooltip(binding.btnAlign, R.string.tooltip_alignment)
         tooltip(binding.btnFontColor, R.string.tooltip_text_color)
-        tooltip(binding.btnBgColor, R.string.tooltip_bg_color)
-        tooltip(binding.btnBgImage, R.string.tooltip_bg_image)
+        tooltip(binding.btnBg, R.string.tooltip_background)
         tooltip(binding.btnCapture, R.string.tooltip_capture)
 
         applyAll()
@@ -266,6 +283,7 @@ class PreviewFragment : Fragment() {
     private fun resetStyle() = with(PreviewState) {
         isBold = false; isItalic = false; fontSize = DEFAULT_SIZE
         fontColor = null; bgColor = null; textAlign = ALIGN_LEFT; bgImageUri = null
+        bgKind = BgKind.SOLID; bgGradient = null; bgTexture = null; fontGradient = null
     }
 
     private fun applyAll() {
@@ -285,22 +303,73 @@ class PreviewFragment : Fragment() {
     }
 
     private fun applyColors() {
+        val b = binding
         val fc = fontColor()
-        binding.etPreview.setTextColor(fc)
-        binding.fontColorIndicator.setBackgroundColor(fc)
-        val image = PreviewState.bgImageUri
-        if (image != null) {
-            applyBgImage(image)
-        } else {
+        b.etPreview.setTextColor(fc)
+        updateTextShader()
+        val fg = PreviewState.fontGradient
+        b.fontColorIndicator.background = fg?.drawable() ?: android.graphics.drawable.ColorDrawable(fc)
+        applyBackground()
+    }
+
+    /** Text gradient: the shader lives in text-layout coordinates, so it is rebuilt whenever the text box changes. */
+    private fun updateTextShader() {
+        val et = _binding?.etPreview ?: return
+        val g = PreviewState.fontGradient
+        val layout = et.layout
+        if (g == null || layout == null) { et.paint.shader = null; et.invalidate(); return }
+        val w = (et.width - et.totalPaddingLeft - et.totalPaddingRight).coerceAtLeast(1)
+        val h = layout.height.coerceAtLeast(1)
+        et.paint.shader = g.shader(w.toFloat(), h.toFloat())
+        et.invalidate()
+    }
+
+    /** The background layer ([FragmentPreviewBinding.ivBgImage]) sits behind the transparent text view. */
+    private fun applyBackground() {
+        val b = binding
+        val ps = PreviewState
+        bgImageJob?.cancel()
+        val ctx = requireContext()
+        var kind = ps.bgKind
+        var layerBg: android.graphics.drawable.Drawable? = null
+        when (kind) {
+            PreviewState.BgKind.GRADIENT -> layerBg = ps.bgGradient?.drawable()
+            PreviewState.BgKind.TEXTURE -> layerBg = ps.bgTexture?.let { TextureStore.drawable(ctx, it) }
+            PreviewState.BgKind.IMAGE -> if (ps.bgImageUri == null) kind = PreviewState.BgKind.SOLID
+            else -> {}
+        }
+        if (kind == PreviewState.BgKind.GRADIENT || kind == PreviewState.BgKind.TEXTURE) {
+            if (layerBg == null) kind = PreviewState.BgKind.SOLID
+        }
+        val indicator = bgIndicatorDrawable(kind)
+        b.bgColorIndicator.background = indicator
+        if (kind == PreviewState.BgKind.SOLID) {
             val bg = bgColor()
-            bgImageJob?.cancel()
-            binding.ivBgImage.setImageDrawable(null)
-            binding.ivBgImage.visibility = View.GONE
-            binding.scrollPreview.setBackgroundColor(bg)
-            binding.etPreview.setBackgroundColor(bg)
-            binding.bgColorIndicator.setBackgroundColor(bg)
+            b.ivBgImage.setImageDrawable(null)
+            b.ivBgImage.background = null
+            b.ivBgImage.visibility = View.GONE
+            b.scrollPreview.setBackgroundColor(bg)
+            b.etPreview.setBackgroundColor(bg)
+            return
+        }
+        b.scrollPreview.setBackgroundColor(Color.TRANSPARENT)
+        b.etPreview.setBackgroundColor(Color.TRANSPARENT)
+        b.ivBgImage.visibility = View.VISIBLE
+        if (kind == PreviewState.BgKind.IMAGE) {
+            b.ivBgImage.background = null
+            applyBgImage(ps.bgImageUri!!)
+        } else {
+            b.ivBgImage.setImageDrawable(null)
+            b.ivBgImage.background = layerBg
         }
     }
+
+    private fun bgIndicatorDrawable(kind: PreviewState.BgKind): android.graphics.drawable.Drawable = when (kind) {
+        PreviewState.BgKind.GRADIENT -> PreviewState.bgGradient?.drawable()
+        PreviewState.BgKind.TEXTURE -> PreviewState.bgTexture?.let { TextureStore.drawable(requireContext(), it) }
+        else -> null
+    } ?: android.graphics.drawable.ColorDrawable(
+        if (kind == PreviewState.BgKind.IMAGE) ThemeManager.activePalette.accent else bgColor())
 
     // Layout.JUSTIFICATION_MODE_* are the right constants below API 29 (minSdk is 26); lint only knows LineBreaker.
     @android.annotation.SuppressLint("WrongConstant")
@@ -391,9 +460,6 @@ class PreviewFragment : Fragment() {
 
     private fun applyBgImage(uri: Uri) {
         val b = binding
-        b.ivBgImage.visibility = View.VISIBLE
-        b.scrollPreview.setBackgroundColor(Color.TRANSPARENT)
-        b.etPreview.setBackgroundColor(Color.TRANSPARENT)
         bgImageJob?.cancel()
         b.scrollPreview.doOnLayout { ref ->
             val w = ref.width; val h = ref.height
@@ -404,6 +470,7 @@ class PreviewFragment : Fragment() {
                 if (bmp == null) {
                     toast(getString(R.string.image_load_failed))
                     PreviewState.bgImageUri = null
+                    PreviewState.bgKind = PreviewState.BgKind.SOLID
                     _binding?.let { applyColors() }
                 } else _binding?.let {
                     it.ivBgImage.scaleType = ImageView.ScaleType.FIT_XY
@@ -447,8 +514,8 @@ class PreviewFragment : Fragment() {
         val w = scroll.width.coerceAtLeast(1); val h = scroll.height.coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        if (PreviewState.bgImageUri != null && binding.ivBgImage.drawable != null) binding.ivBgImage.draw(canvas)
-        else canvas.drawColor(bgColor())
+        canvas.drawColor(bgColor())
+        if (binding.ivBgImage.visibility == View.VISIBLE) binding.ivBgImage.draw(canvas)
         val cursor = binding.etPreview.isCursorVisible
         binding.etPreview.isCursorVisible = false
         scroll.draw(canvas)

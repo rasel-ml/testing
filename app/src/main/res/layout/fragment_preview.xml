@@ -387,11 +387,10 @@
 
             <!-- Background color -->
             <FrameLayout
-                android:id="@+id/btn_bg_color"
+                android:id="@+id/btn_bg"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_style_btn"
                 android:clickable="true"
                 android:focusable="true">
@@ -400,8 +399,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:text="A"
-                    android:textSize="16sp"
+                    android:text="@string/bg_button"
+                    android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="?attr/textPrimary" />
 
@@ -413,20 +412,6 @@
                     android:background="?attr/bgPrimary" />
 
             </FrameLayout>
-
-            <!-- Background image -->
-            <ImageView
-                android:id="@+id/btn_bg_image"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:padding="10dp"
-                android:src="@drawable/ic_image"
-                app:tint="?attr/textMuted"
-                android:background="@drawable/bg_style_btn"
-                android:clickable="true"
-                android:focusable="true"
-                android:scaleType="fitCenter" />
 
         </LinearLayout>
 
