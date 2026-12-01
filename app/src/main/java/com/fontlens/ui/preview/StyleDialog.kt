@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
  */
 object StyleDialog {
 
-    private val PALETTE = intArrayOf(
+    private val PALETTE = longArrayOf(
         0xFFF44336, 0xFFFF5722, 0xFFFF9800, 0xFFFFC107, 0xFFFFEB3B, 0xFFCDDC39,
         0xFF8BC34A, 0xFF4CAF50, 0xFF009688, 0xFF00BCD4, 0xFF03A9F4, 0xFF2196F3,
         0xFF3F51B5, 0xFF673AB7, 0xFF9C27B0, 0xFFE91E63, 0xFF795548, 0xFF607D8B,
@@ -66,10 +66,10 @@ object StyleDialog {
 
         val solid = ColorPickerDialog.createContent(ctx, initialColor)
         val gradient = GradientPane(ctx, initialGradient)
-        lateinit var dialog: AlertDialog
+        var dialogRef: AlertDialog? = null
         val texture: View? = if (withTexture) texturePane(ctx, scope!!, selectedTexture, { name ->
-            onTexture(name); dialog.dismiss()
-        }, { onCustomImage(); dialog.dismiss() }) else null
+            onTexture(name); dialogRef?.dismiss()
+        }, { onCustomImage(); dialogRef?.dismiss() }) else null
 
         val body = FrameLayout(ctx)
         val panes = buildList {
@@ -97,7 +97,7 @@ object StyleDialog {
                 tv.setTextColor(if (on) p.accent else p.textMuted)
             }
             // the texture tab applies on tap, so it has no Apply button
-            if (::dialog.isInitialized) dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.visibility =
+            dialogRef?.getButton(AlertDialog.BUTTON_POSITIVE)?.visibility =
                 if (texture != null && i == panes.lastIndex) View.GONE else View.VISIBLE
         }
         tabViews.forEachIndexed { i, tv -> tv.setOnClickListener { select(i) } }
@@ -108,11 +108,12 @@ object StyleDialog {
             addView(android.widget.ScrollView(ctx).apply { addView(body) }, LinearLayout.LayoutParams(-1, -2))
         }
 
-        dialog = AlertDialog.Builder(ctx)
+        val dialog = AlertDialog.Builder(ctx)
             .setTitle(title).setView(root)
             .setPositiveButton(R.string.apply, null)   // overridden below so invalid input keeps the dialog open
             .setNegativeButton(R.string.cancel, null)
             .create()
+        dialogRef = dialog
         dialog.setOnShowListener {
             select(current)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {

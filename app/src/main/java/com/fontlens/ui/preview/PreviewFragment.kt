@@ -283,7 +283,7 @@ class PreviewFragment : Fragment() {
     private fun resetStyle() = with(PreviewState) {
         isBold = false; isItalic = false; fontSize = DEFAULT_SIZE
         fontColor = null; bgColor = null; textAlign = ALIGN_LEFT; bgImageUri = null
-        bgKind = BgKind.SOLID; bgGradient = null; bgTexture = null; fontGradient = null
+        bgKind = PreviewState.BgKind.SOLID; bgGradient = null; bgTexture = null; fontGradient = null
     }
 
     private fun applyAll() {
