@@ -58,7 +58,15 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug --stacktrace
         continue-on-error: true
-
+        
+      - name: Upload Lint Report
+          if: always()
+          uses: actions/upload-artifact@v7
+          with:
+            name: lint-report
+            path: app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+            if-no-files-found: warn
+            
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace
         env:
