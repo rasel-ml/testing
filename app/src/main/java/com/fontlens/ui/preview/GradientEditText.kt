@@ -15,7 +15,16 @@ class GradientEditText @JvmOverloads constructor(
 ) : AppCompatEditText(ctx, attrs, defStyle) {
 
     var gradient: GradientSpec? = null
-        set(value) { field = value; cached = null; invalidate() }
+        set(value) {
+            field = value; cached = null
+            // EditText caches its drawn text in a display list that plain invalidate() does not rebuild, which is why
+            // the new gradient only showed after something else (e.g. the size) changed. Nudging the size by a
+            // fraction of a pixel and back forces that cache to be rebuilt right away.
+            val px = textSize
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px + 0.5f)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px)
+            invalidate()
+        }
 
     private var cached: Shader? = null
     private var cachedW = -1
