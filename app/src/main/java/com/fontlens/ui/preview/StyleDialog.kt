@@ -227,7 +227,7 @@ object StyleDialog {
 
     // ── texture tab ─────────────────────────────────────────────────────────
 
-    private class SquareImageView(ctx: Context) : ImageView(ctx) {
+    private class SquareImageView(ctx: Context) : androidx.appcompat.widget.AppCompatImageView(ctx) {
         override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, w)
     }
 
