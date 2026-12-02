@@ -372,7 +372,6 @@ fun supportedLanguages(
 
 /** Default sample texts keyed by ISO code. */
 fun defaultLanguageSamples(): Map<String, String> = mapOf(
-    "ansi"    to "ANSI Legacy Font — àáâãäåæçèéêëìíîï",
     "en"      to "The quick brown fox jumps over the lazy dog",
     "es"      to "El veloz murciélago hindú comía feliz cardillo y kiwi",
     "fr"      to "Portez ce vieux whisky au juge blond qui fume",
@@ -432,5 +431,6 @@ fun defaultLanguageSamples(): Map<String, String> = mapOf(
     "lo"      to "ມະນຸດທຸກຄົນເກີດມາມີສິດທິເທົ່າທຽມກັນ",
     "mn"      to "Хүн бүр төрөлхийн эрх чөлөөтэй",
     "bn"      to "আমার সোনার বাংলা আমি তোমায় ভালোবাসি",
-    "as"      to "সকলো মানুহ স্বাধীনভাৱে জন্মগ্ৰহণ কৰে"
+    "as"      to "সকলো মানুহ স্বাধীনভাৱে জন্মগ্ৰহণ কৰে",
+    "ansi"    to "ANSI Legacy Font — àáâãäåæçèéêëìíîï"
 )

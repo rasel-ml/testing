@@ -75,6 +75,15 @@ object FontRepository {
         prefs.getString(KEY_SETTINGS, null)?.let {
             try { gson.fromJson(it, AppSettings::class.java)?.let { s -> settings = s } } catch (_: Exception) {}
         }
+        // One-time: ANSI used to be first in the default order; move it to the bottom (only when nothing is hidden).
+        if (!prefs.getBoolean("ansi_moved_last", false)) {
+            val s = settings
+            if (s.dividerPosition < 0 && s.langOrder.firstOrNull() == "ansi") {
+                settings = s.copy(langOrder = s.langOrder.drop(1) + "ansi")
+                saveSettings()
+            }
+            prefs.edit().putBoolean("ansi_moved_last", true).apply()
+        }
         prefs.getString(KEY_FAVORITES, null)?.let {
             try {
                 val type = object : TypeToken<Set<String>>() {}.type

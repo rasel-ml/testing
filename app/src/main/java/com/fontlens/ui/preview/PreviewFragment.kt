@@ -194,15 +194,7 @@ class PreviewFragment : Fragment() {
                 onTexture = { t -> ps.bgTexture = t; ps.bgKind = PreviewState.BgKind.TEXTURE; applyColors() },
                 onCustomImage = { pickImage.launch("image/*") })
         }
-        // keep the text gradient aligned with the text whenever it is re-laid out or edited
-        binding.etPreview.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or2, ob ->
-            if (r - l != or2 - ol || b - t != ob - ot) updateTextShader()
-        }
-        binding.etPreview.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) { _binding?.etPreview?.post { _binding?.let { updateTextShader() } } }
-        })
+        binding.scrollPreview.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pinBackgroundHeight() }
 
         binding.seekbarSize.max = PreviewState.MAX_SIZE - PreviewState.MIN_SIZE
         binding.seekbarSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -306,22 +298,10 @@ class PreviewFragment : Fragment() {
         val b = binding
         val fc = fontColor()
         b.etPreview.setTextColor(fc)
-        updateTextShader()
+        b.etPreview.gradient = PreviewState.fontGradient
         val fg = PreviewState.fontGradient
         b.fontColorIndicator.background = fg?.drawable() ?: android.graphics.drawable.ColorDrawable(fc)
         applyBackground()
-    }
-
-    /** Text gradient: the shader lives in text-layout coordinates, so it is rebuilt whenever the text box changes. */
-    private fun updateTextShader() {
-        val et = _binding?.etPreview ?: return
-        val g = PreviewState.fontGradient
-        val layout = et.layout
-        if (g == null || layout == null) { et.paint.shader = null; et.invalidate(); return }
-        val w = (et.width - et.totalPaddingLeft - et.totalPaddingRight).coerceAtLeast(1)
-        val h = layout.height.coerceAtLeast(1)
-        et.paint.shader = g.shader(w.toFloat(), h.toFloat())
-        et.invalidate()
     }
 
     /** The background layer ([FragmentPreviewBinding.ivBgImage]) sits behind the transparent text view. */
@@ -343,24 +323,37 @@ class PreviewFragment : Fragment() {
         }
         val indicator = bgIndicatorDrawable(kind)
         b.bgColorIndicator.background = indicator
-        if (kind == PreviewState.BgKind.SOLID) {
-            val bg = bgColor()
-            b.ivBgImage.setImageDrawable(null)
-            b.ivBgImage.background = null
-            b.ivBgImage.visibility = View.GONE
-            b.scrollPreview.setBackgroundColor(bg)
-            b.etPreview.setBackgroundColor(bg)
-            return
-        }
         b.scrollPreview.setBackgroundColor(Color.TRANSPARENT)
         b.etPreview.setBackgroundColor(Color.TRANSPARENT)
         b.ivBgImage.visibility = View.VISIBLE
         if (kind == PreviewState.BgKind.IMAGE) {
-            b.ivBgImage.background = null
+            b.ivBgImage.background = android.graphics.drawable.ColorDrawable(bgColor())
             applyBgImage(ps.bgImageUri!!)
         } else {
             b.ivBgImage.setImageDrawable(null)
-            b.ivBgImage.background = layerBg
+            b.ivBgImage.background = layerBg ?: android.graphics.drawable.ColorDrawable(bgColor())
+        }
+        pinBackgroundHeight()
+    }
+
+    private var bgPinW = 0
+    private var bgPinH = 0
+
+    /**
+     * The window shrinks when the keyboard opens (adjustResize keeps the button row above it). The background layer
+     * is therefore pinned to the largest height seen at the current width, so it never gets squeezed.
+     */
+    private fun pinBackgroundHeight() {
+        val b = _binding ?: return
+        val w = b.scrollPreview.width; val h = b.scrollPreview.height
+        if (w <= 0 || h <= 0) return
+        if (w != bgPinW) { bgPinW = w; bgPinH = h } else if (h > bgPinH) bgPinH = h
+        val lp = b.ivBgImage.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        if (lp.height != bgPinH || lp.bottomToTop != androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET) {
+            lp.height = bgPinH
+            lp.bottomToTop = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            lp.bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            b.ivBgImage.post { _binding?.ivBgImage?.layoutParams = lp }
         }
     }
 
@@ -462,7 +455,7 @@ class PreviewFragment : Fragment() {
         val b = binding
         bgImageJob?.cancel()
         b.scrollPreview.doOnLayout { ref ->
-            val w = ref.width; val h = ref.height
+            val w = ref.width; val h = maxOf(ref.height, bgPinH)
             if (w <= 0 || h <= 0 || _binding == null) return@doOnLayout
             val ctx = requireContext().applicationContext
             bgImageJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -515,7 +508,7 @@ class PreviewFragment : Fragment() {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(bgColor())
-        if (binding.ivBgImage.visibility == View.VISIBLE) binding.ivBgImage.draw(canvas)
+        if (binding.ivBgImage.visibility == View.VISIBLE) binding.ivBgImage.draw(canvas)   // pinned layer, cropped to the visible area
         val cursor = binding.etPreview.isCursorVisible
         binding.etPreview.isCursorVisible = false
         scroll.draw(canvas)
