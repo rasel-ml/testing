@@ -40,6 +40,8 @@ import com.fontlens.data.FontItem
 import com.fontlens.data.FontRepository
 import com.fontlens.databinding.FragmentPreviewBinding
 import com.fontlens.ui.DeleteFontDialog
+import com.fontlens.utils.FontAxes
+import com.fontlens.utils.FontAxis
 import com.fontlens.utils.FontImporter
 import com.fontlens.utils.FontLoader
 import com.fontlens.utils.StorageDeleteHelper
@@ -73,6 +75,9 @@ object PreviewState {
     var bgGradient: GradientSpec? = null
     var bgTexture: String? = null
     var fontGradient: GradientSpec? = null
+
+    /** Variable-font axis values per font id (tag -> value). Kept across popups and other controls. */
+    val axisValues = HashMap<String, MutableMap<String, Float>>()
 }
 
 /**
@@ -87,6 +92,8 @@ class PreviewFragment : Fragment() {
     private val tempMode get() = requireArguments().getBoolean("tempMode", false)
     private var font: FontItem? = null
     private var bgImageJob: kotlinx.coroutines.Job? = null
+    private var axes: List<FontAxis> = emptyList()
+    private var axisPopup: PopupWindow? = null
 
     private val deleter = StorageDeleteHelper(this) { deleted, _ ->
         if (deleted.isNotEmpty()) { FontRepository.removeByUris(deleted); leave() }
@@ -177,8 +184,17 @@ class PreviewFragment : Fragment() {
         binding.btnCapture.setOnClickListener { capture() }
         binding.btnAlign.setOnClickListener { showAlignPopup(it) }
 
-        binding.btnBold.setOnClickListener { PreviewState.isBold = !PreviewState.isBold; applyTypeface(); updateStyleButtons() }
-        binding.btnItalic.setOnClickListener { PreviewState.isItalic = !PreviewState.isItalic; applyTypeface(); updateStyleButtons() }
+        binding.btnBold.setOnClickListener {
+            val w = axis("wght")
+            if (w != null) showAxes(it, listOf(w))
+            else { PreviewState.isBold = !PreviewState.isBold; applyTypeface(); updateStyleButtons() }
+        }
+        binding.btnItalic.setOnClickListener {
+            val i = axis("ital")
+            if (i != null) showAxes(it, listOf(i))
+            else { PreviewState.isItalic = !PreviewState.isItalic; applyTypeface(); updateStyleButtons() }
+        }
+        binding.btnVr.setOnClickListener { showAxes(it, axes) }
 
         binding.btnFontColor.setOnClickListener {
             StyleDialog.showFontColor(requireContext(), fontColor(), PreviewState.fontGradient,
@@ -213,6 +229,7 @@ class PreviewFragment : Fragment() {
         tooltip(binding.btnDelete, R.string.tooltip_delete)
         tooltip(binding.btnFavorite, R.string.tooltip_favorite)
         tooltip(binding.btnReset, R.string.tooltip_reset)
+        tooltip(binding.btnVr, R.string.tooltip_variable_axes)
         tooltip(binding.btnBold, R.string.tooltip_bold)
         tooltip(binding.btnItalic, R.string.tooltip_italic)
         tooltip(binding.btnAlign, R.string.tooltip_alignment)
@@ -274,6 +291,7 @@ class PreviewFragment : Fragment() {
 
     private fun resetStyle() = with(PreviewState) {
         isBold = false; isItalic = false; fontSize = DEFAULT_SIZE
+        font?.let { axisValues.remove(it.id) }
         fontColor = null; bgColor = null; textAlign = ALIGN_LEFT; bgImageUri = null
         bgKind = PreviewState.BgKind.SOLID; bgGradient = null; bgTexture = null; fontGradient = null
     }
@@ -390,8 +408,12 @@ class PreviewFragment : Fragment() {
 
     private fun updateStyleButtons() {
         val p = ThemeManager.activePalette
-        val bold = PreviewState.isBold
-        val italic = PreviewState.isItalic
+        val wght = axis("wght"); val ital = axis("ital")
+        val bold = if (wght != null) axisValue(wght) != wght.default else PreviewState.isBold
+        val italic = if (ital != null) axisValue(ital) != ital.default else PreviewState.isItalic
+        val vrActive = axes.any { axisValue(it) != it.default }
+        binding.btnVr.setTextColor(if (vrActive) p.accent else p.textMuted)
+        binding.btnVr.setBackgroundResource(if (vrActive) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
         binding.btnBold.setTextColor(if (bold) p.accent else p.textMuted)
         binding.btnItalic.setTextColor(if (italic) p.accent else p.textMuted)
         binding.btnBold.setBackgroundResource(if (bold) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
@@ -399,6 +421,7 @@ class PreviewFragment : Fragment() {
     }
 
     private fun loadTypeface(f: FontItem) {
+        loadAxes(f)
         if (TypefaceLoader.getTypeface(f.id) != null) { applyTypeface(); return }
         viewLifecycleOwner.lifecycleScope.launch {
             val tf = TypefaceLoader.load(requireContext().applicationContext, f.id, f.uri)
@@ -407,16 +430,75 @@ class PreviewFragment : Fragment() {
         }
     }
 
+    /** Variable fonts are detected from the real fvar table; static fonts never touch the file again. */
+    private fun loadAxes(f: FontItem) {
+        FontAxes.cached(f.id)?.let { setAxes(it); return }
+        if ("fvar" !in f.meta.tables) { setAxes(emptyList()); return }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val loaded = FontAxes.load(requireContext().applicationContext, f.id, f.uri)
+            _binding?.let { setAxes(loaded) }
+        }
+    }
+
+    private fun setAxes(list: List<FontAxis>) {
+        axes = list
+        binding.btnVr.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        decorateAxisButtons()
+        applyTypeface()
+        updateStyleButtons()
+    }
+
+    private fun axis(tag: String) = axes.firstOrNull { it.tag == tag }
+
+    private fun axisValue(a: FontAxis): Float =
+        font?.let { PreviewState.axisValues[it.id]?.get(a.tag) }?.let { a.clamp(it) } ?: a.default
+
+    private fun showAxes(anchor: View, list: List<FontAxis>) {
+        val f = font ?: return
+        axisPopup?.dismiss()
+        val values = PreviewState.axisValues.getOrPut(f.id) { HashMap() }
+        axisPopup = AxisPopup.show(anchor, list, values) { applyVariations(); updateStyleButtons() }
+    }
+
+    /** Bold / Italic get a small up-arrow when they drive a variation axis instead of synthetic styling. */
+    private fun decorateAxisButtons() {
+        fun label(base: String, hasAxis: Boolean): CharSequence {
+            if (!hasAxis) return base
+            return android.text.SpannableString("$base\u2191").apply {
+                setSpan(android.text.style.RelativeSizeSpan(0.6f), base.length, length, 0)
+                setSpan(android.text.style.SuperscriptSpan(), base.length, length, 0)
+            }
+        }
+        binding.btnBold.text = label("B", axis("wght") != null)
+        binding.btnItalic.text = label("I", axis("ital") != null)
+        binding.btnVr.text = label("VR", true)
+    }
+
     private fun applyTypeface() {
         val f = font ?: return
         val tf = TypefaceLoader.getTypeface(f.id) ?: return
+        // No synthetic bold/italic when the matching axis exists: the axis does it properly.
+        val bold = PreviewState.isBold && axis("wght") == null
+        val italic = PreviewState.isItalic && axis("ital") == null
         val style = when {
-            PreviewState.isBold && PreviewState.isItalic -> Typeface.BOLD_ITALIC
-            PreviewState.isBold -> Typeface.BOLD
-            PreviewState.isItalic -> Typeface.ITALIC
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
             else -> Typeface.NORMAL
         }
         binding.etPreview.setTypeface(tf, style)
+        applyVariations()
+    }
+
+    /** Combined settings of every axis the user has touched; must be re-applied after any setTypeface. */
+    private fun applyVariations() {
+        val f = font ?: return
+        val values = PreviewState.axisValues[f.id]
+        val settings = if (axes.isEmpty() || values.isNullOrEmpty()) null else
+            axes.filter { it.tag in values }
+                .joinToString(", ") { "'${it.tag}' ${axisValue(it)}" }
+                .ifEmpty { null }
+        binding.etPreview.fontVariationSettings = settings
     }
 
     private fun showAlignPopup(anchor: View) {
@@ -556,6 +638,7 @@ class PreviewFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        axisPopup?.dismiss(); axisPopup = null
         bgImageJob?.cancel()
         _binding = null
         super.onDestroyView()

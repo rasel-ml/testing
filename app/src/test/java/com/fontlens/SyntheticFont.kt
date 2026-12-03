@@ -10,15 +10,20 @@ object SyntheticFont {
         family: String = "Test Sans",
         subfamily: String = "Regular",
         ranges: List<IntRange> = listOf(0x41..0x5A),       // A–Z
-        weight: Int = 400
+        weight: Int = 400,
+        /** Optional variation axes: (tag, min, default, max, axis name). Adds an `fvar` table + name records 256+. */
+        axes: List<VarAxis> = emptyList()
     ): ByteArray {
-        val tables = linkedMapOf(
+        val names = linkedMapOf(1 to family, 2 to subfamily, 4 to "$family $subfamily")
+        axes.forEachIndexed { i, a -> if (a.name.isNotEmpty()) names[256 + i] = a.name }
+        val tables = linkedMapOf<String, ByteArray>(
             "OS/2" to os2(weight),
             "cmap" to cmap(ranges),
             "head" to head(),
             "maxp" to maxp(ranges.sumOf { it.count() } + 1),
-            "name" to name(mapOf(1 to family, 2 to subfamily, 4 to "$family $subfamily"))
+            "name" to name(names)
         )
+        if (axes.isNotEmpty()) tables["fvar"] = fvar(axes)
         val out = ByteArrayOutputStream()
         val d = DataOutputStream(out)
         d.writeInt(0x00010000)
@@ -44,6 +49,18 @@ object SyntheticFont {
             i += 4
         }
         return sum
+    }
+
+    class VarAxis(val tag: String, val min: Float, val def: Float, val max: Float, val name: String = "")
+
+    private fun fvar(axes: List<VarAxis>): ByteArray = bytes {
+        writeShort(1); writeShort(0); writeShort(16); writeShort(2)
+        writeShort(axes.size); writeShort(20); writeShort(0); writeShort(4)
+        axes.forEachIndexed { i, a ->
+            write(a.tag.toByteArray(Charsets.US_ASCII))
+            writeInt((a.min * 65536).toInt()); writeInt((a.def * 65536).toInt()); writeInt((a.max * 65536).toInt())
+            writeShort(0); writeShort(if (a.name.isNotEmpty()) 256 + i else 0)
+        }
     }
 
     private fun head(): ByteArray = bytes {

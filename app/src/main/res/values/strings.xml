@@ -197,4 +197,9 @@
     <string name="gradient_hint">Tap colors in the order you want them</string>
     <string name="add_custom_color">Custom color</string>
     <string name="texture_custom_image">Choose your own image</string>
+    <string name="tooltip_variable_axes">Variable font axes</string>
+    <string name="variable_font">VARIABLE FONT</string>
+    <string name="variable_font_label">Variable font</string>
+    <string name="axes_count">Axes</string>
+    <string name="axis_range">min %1$s · default %2$s · max %3$s</string>
 </resources>

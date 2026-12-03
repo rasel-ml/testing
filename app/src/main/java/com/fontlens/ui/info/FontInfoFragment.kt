@@ -11,6 +11,10 @@ import com.fontlens.R
 import com.fontlens.data.FontRepository
 import com.fontlens.databinding.FragmentFontInfoBinding
 import com.fontlens.databinding.ItemInfoRowBinding
+import com.fontlens.utils.FontAxes
+import com.fontlens.utils.FontAxis
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class FontInfoFragment : Fragment() {
 
@@ -49,6 +53,44 @@ class FontInfoFragment : Fragment() {
         text(binding.rowItalicAngle, R.string.italic_angle, "%.2f°".format(m.italicAngle))
         text(binding.rowChars, R.string.supported_chars, "%,d".format(m.coverage.size))
         text(binding.rowTables, R.string.font_tables, m.tables.joinToString(", "))
+
+        // Variable-font details: only for fonts that really have an fvar table; static fonts are unchanged.
+        if ("fvar" in m.tables) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val axes = FontAxes.load(requireContext().applicationContext, font.id, font.uri)
+                _binding?.let { showVariableSection(it.sectionVariable, axes, ::bool, ::text) }
+            }
+        }
+    }
+
+    private fun showVariableSection(
+        section: android.widget.LinearLayout, axes: List<FontAxis>,
+        bool: (ItemInfoRowBinding, Int, Boolean) -> Unit, text: (ItemInfoRowBinding, Int, String) -> Unit
+    ) {
+        if (axes.isEmpty()) return
+        val inflater = LayoutInflater.from(requireContext())
+        val dp = resources.displayMetrics.density
+        fun row() = ItemInfoRowBinding.inflate(inflater, section, false).also { section.addView(it.root) }
+
+        section.removeAllViews()
+        section.addView(android.widget.TextView(requireContext()).apply {
+            setText(R.string.variable_font)
+            setTextColor(com.fontlens.utils.ThemeManager.activePalette.accent)
+            textSize = 11f; letterSpacing = 0.12f
+            setPadding((16 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (6 * dp).toInt())
+        })
+        section.addView(View(requireContext()).apply {
+            setBackgroundColor(com.fontlens.utils.ThemeManager.activePalette.divider)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, (1 * dp).toInt()).apply { marginStart = (16 * dp).toInt() }
+        })
+        bool(row(), R.string.variable_font_label, true)
+        text(row(), R.string.axes_count, axes.size.toString())
+        axes.forEach { a ->
+            val r = row()
+            r.tvInfoKey.text = "${a.label} (${a.tag})"
+            r.tvInfoValue.text = getString(R.string.axis_range, FontAxis.format(a.min), FontAxis.format(a.default), FontAxis.format(a.max))
+        }
+        section.visibility = View.VISIBLE
     }
 
     override fun onDestroyView() { _binding = null; super.onDestroyView() }

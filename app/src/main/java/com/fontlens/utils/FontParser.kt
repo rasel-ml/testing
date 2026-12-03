@@ -67,7 +67,8 @@ object FontParser {
         return sig == SIG_TRUETYPE || sig == SIG_OTTO || sig == SIG_TRUE || sig == SIG_TTCF
     }
 
-    private fun parseInternal(src: FontSource, threshold: Int): FontMeta? {
+    /** Reads the sfnt table directory (first font of a TTC). Null when the header is not a usable sfnt. */
+    private fun readDirectory(src: FontSource): LinkedHashMap<String, Table>? {
         val head12 = src.read(0, 12) ?: return null
         var dirBase = 0L
         var sig = u32(head12, 0)
@@ -95,6 +96,37 @@ object FontParser {
             if (off + len > src.size || len > MAX_TABLE_BYTES) continue   // skip corrupt entries
             tables[tag] = Table(off, len.toInt())
         }
+        return tables
+    }
+
+    /** Variation axes from the `fvar` table (empty for static fonts). Detection is by the real table, not the extension. */
+    fun parseAxes(src: FontSource): List<FontAxis> = try {
+        val tables = readDirectory(src) ?: LinkedHashMap()
+        val fvar = tables["fvar"]?.let { src.read(it.offset, it.length) }
+        if (fvar == null || fvar.size < 16) emptyList() else {
+            val axesOff = u16(fvar, 4)
+            val count = u16(fvar, 8)
+            val size = u16(fvar, 10)
+            val raw = ArrayList<Triple<String, FloatArray, Int>>()
+            if (size >= 20) for (i in 0 until count.coerceAtMost(64)) {
+                val o = axesOff + i * size
+                if (o + 20 > fvar.size) break
+                val tag = String(fvar, o, 4, Charsets.ISO_8859_1)
+                val min = u32(fvar, o + 4) / 65536f
+                val def = u32(fvar, o + 8) / 65536f
+                val max = u32(fvar, o + 12) / 65536f
+                raw.add(Triple(tag, floatArrayOf(min, def, max), u16(fvar, o + 18)))
+            }
+            val ids = raw.map { it.third }.toSet()
+            val names = tables["name"]?.let { src.read(it.offset, it.length) }?.let { parseNames(it, ids) } ?: emptyMap()
+            raw.map { (tag, v, id) ->
+                FontAxis(tag, names[id].orEmpty(), minOf(v[0], v[2]), v[1].coerceIn(minOf(v[0], v[2]), maxOf(v[0], v[2])), maxOf(v[0], v[2]))
+            }
+        }
+    } catch (_: Exception) { emptyList() }
+
+    private fun parseInternal(src: FontSource, threshold: Int): FontMeta? {
+        val tables = readDirectory(src) ?: return null
         if ("head" !in tables) return null
 
         fun table(tag: String): ByteArray? = tables[tag]?.let { src.read(it.offset, it.length) }
@@ -162,7 +194,7 @@ object FontParser {
     private val WANTED_NAME_IDS = setOf(1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19)
 
     /** Best (English, Windows/Unicode first) string per name id. */
-    private fun parseNames(t: ByteArray): Map<Int, String> {
+    private fun parseNames(t: ByteArray, wanted: Set<Int> = WANTED_NAME_IDS): Map<Int, String> {
         if (t.size < 6) return emptyMap()
         val count = u16(t, 2)
         val strOff = u16(t, 4)
@@ -173,7 +205,7 @@ object FontParser {
             if (b + 12 > t.size) break
             val platform = u16(t, b); val encoding = u16(t, b + 2); val language = u16(t, b + 4)
             val nameId = u16(t, b + 6); val len = u16(t, b + 8); val off = u16(t, b + 10)
-            if (nameId !in WANTED_NAME_IDS) continue
+            if (nameId !in wanted) continue
             val start = strOff + off
             if (len == 0 || start + len > t.size) continue
             val score = when {

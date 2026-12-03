@@ -168,7 +168,7 @@ class FontListAdapter(
         // File-type badge
         val ext = font.uri.path?.substringAfterLast('.', "")?.lowercase()
             ?.takeIf { it in FontLoader.FONT_EXTENSIONS }?.uppercase() ?: "FONT"
-        b.tvFontType.text = ext
+        b.tvFontType.text = if ("fvar" in font.meta.tables) "$ext · VR" else ext
         b.tvFontType.background = GradientDrawable().apply {
             cornerRadius = 7f * dp
             setColor(ColorUtils.setAlphaComponent(p.accent, 25))

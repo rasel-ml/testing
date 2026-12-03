@@ -77,6 +77,14 @@
             <include layout="@layout/item_info_row" android:id="@+id/row_chars" />
             <include layout="@layout/item_info_row" android:id="@+id/row_tables" />
 
+            <!-- Variable font section (filled and shown only for variable fonts) -->
+            <LinearLayout
+                android:id="@+id/section_variable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
         </LinearLayout>
 
     </ScrollView>

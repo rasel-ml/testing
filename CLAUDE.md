@@ -29,7 +29,7 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 ## Known limits / ideas
 - Per-card chip choices (script/language) are not kept across rotation.
 - Bitmap background ignores EXIF rotation. TTC editing unsupported. Imported-font copies are deleted when the library entry is removed.
-- Ideas: favourites export, collection (TTC) member picker, variable-font axes, instrumented UI tests.
+- Ideas: favourites export, collection (TTC) member picker, instrumented UI tests.
 
 ## Change log
 - Session 1: review (removable code, bugs, features, perf). Session 2: full refactor — WOFF dropped, parser/editor rewritten, FolderScanner + ViewModel, merged list/preview fragments, settings (threshold, re-analyse, about), glyph map (more blocks, "Other", hex search, background build), resources cleaned, strings externalised, tests added.
@@ -40,3 +40,9 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 - `TextureStore.kt`: reads `assets/textures/*.{jpg,png,webp}` (512×512 seamless tiles); drop a file in to add a texture. Tiled with `BitmapDrawable` REPEAT, `DENSITY_NONE`.
 - State lives in `PreviewState` (`bgKind`, `bgGradient`, `bgTexture`, `fontGradient`, existing `bgColor`/`bgImageUri`). Background layer = `ivBgImage` (drawable as its *background* for gradient/texture, bitmap for custom image). Text gradient = `etPreview.paint.shader`, rebuilt in `updateTextShader()`.
 - Both preview entry points share `PreviewFragment`, so behaviour is identical. Not yet compiled: run `./gradlew assembleDebug testDebugUnitTest lint`.
+
+## Variable fonts
+- Detection = real `fvar` table. Library/Favorites badge uses `"fvar" in meta.tables` ("TTF · VR"), so old cache entries work without a rescan. Axes are NOT stored in `FontMeta`; `FontAxes.load(ctx,id,uri)` parses them on demand (`FontParser.parseAxes`, cached in memory). Labels: `FontAxis.label` (known tags → English names, custom → font's own name or tag).
+- Preview: axis values live in `PreviewState.axisValues[fontId][tag]`; applied with `etPreview.fontVariationSettings` (re-applied after every `setTypeface` in `applyTypeface`). Bold/Italic buttons become axis sliders (`AxisPopup`) when the font has `wght`/`ital` (no synthetic style then); the extra **VR** button (`btn_vr`, leftmost) opens all axes. Popup fades while a slider is dragged. Reset clears the font's axis values.
+- Info screen: `section_variable` is filled/shown only for variable fonts.
+- Tests: `VariableAxesTest` (synthetic `fvar` via `SyntheticFont.build(axes=…)`) — passes locally with the embedded kotlinc; UI code not compiled yet.
