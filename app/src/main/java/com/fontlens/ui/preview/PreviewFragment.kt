@@ -184,16 +184,8 @@ class PreviewFragment : Fragment() {
         binding.btnCapture.setOnClickListener { capture() }
         binding.btnAlign.setOnClickListener { showAlignPopup(it) }
 
-        binding.btnBold.setOnClickListener {
-            val w = axis("wght")
-            if (w != null) showAxes(it, listOf(w))
-            else { PreviewState.isBold = !PreviewState.isBold; applyTypeface(); updateStyleButtons() }
-        }
-        binding.btnItalic.setOnClickListener {
-            val i = axis("ital")
-            if (i != null) showAxes(it, listOf(i))
-            else { PreviewState.isItalic = !PreviewState.isItalic; applyTypeface(); updateStyleButtons() }
-        }
+        binding.btnBold.setOnClickListener { PreviewState.isBold = !PreviewState.isBold; applyTypeface(); updateStyleButtons() }
+        binding.btnItalic.setOnClickListener { PreviewState.isItalic = !PreviewState.isItalic; applyTypeface(); updateStyleButtons() }
         binding.btnVr.setOnClickListener { showAxes(it, axes) }
 
         binding.btnFontColor.setOnClickListener {
@@ -408,11 +400,10 @@ class PreviewFragment : Fragment() {
 
     private fun updateStyleButtons() {
         val p = ThemeManager.activePalette
-        val wght = axis("wght"); val ital = axis("ital")
-        val bold = if (wght != null) axisValue(wght) != wght.default else PreviewState.isBold
-        val italic = if (ital != null) axisValue(ital) != ital.default else PreviewState.isItalic
+        val bold = PreviewState.isBold
+        val italic = PreviewState.isItalic
         val vrActive = axes.any { axisValue(it) != it.default }
-        binding.btnVr.setTextColor(if (vrActive) p.accent else p.textMuted)
+        binding.btnVr.imageTintList = ColorStateList.valueOf(if (vrActive) p.accent else p.textMuted)
         binding.btnVr.setBackgroundResource(if (vrActive) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
         binding.btnBold.setTextColor(if (bold) p.accent else p.textMuted)
         binding.btnItalic.setTextColor(if (italic) p.accent else p.textMuted)
@@ -421,6 +412,7 @@ class PreviewFragment : Fragment() {
     }
 
     private fun loadTypeface(f: FontItem) {
+        updateButtonVisibility()
         loadAxes(f)
         if (TypefaceLoader.getTypeface(f.id) != null) { applyTypeface(); return }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -443,7 +435,7 @@ class PreviewFragment : Fragment() {
     private fun setAxes(list: List<FontAxis>) {
         axes = list
         binding.btnVr.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
-        decorateAxisButtons()
+        updateButtonVisibility()
         applyTypeface()
         updateStyleButtons()
     }
@@ -460,26 +452,31 @@ class PreviewFragment : Fragment() {
         axisPopup = AxisPopup.show(anchor, list, values) { applyVariations(); updateStyleButtons() }
     }
 
-    /** Bold / Italic get a small up-arrow when they drive a variation axis instead of synthetic styling. */
-    private fun decorateAxisButtons() {
-        fun label(base: String, hasAxis: Boolean): CharSequence {
-            if (!hasAxis) return base
-            return android.text.SpannableString("$base\u2191").apply {
-                setSpan(android.text.style.RelativeSizeSpan(0.6f), base.length, length, 0)
-                setSpan(android.text.style.SuperscriptSpan(), base.length, length, 0)
-            }
-        }
-        binding.btnBold.text = label("B", axis("wght") != null)
-        binding.btnItalic.text = label("I", axis("ital") != null)
-        binding.btnVr.text = label("VR", true)
+    /**
+     * Bold/Italic buttons are hidden when they would do nothing useful: the font has a weight / italic-or-slant axis
+     * (use the VR panel instead) or the static font already is bold / italic.
+     */
+    private fun boldHidden(): Boolean {
+        val m = font?.meta ?: return false
+        return axis("wght") != null || m.boldSupport || m.weight >= 700
+    }
+
+    private fun italicHidden(): Boolean {
+        val m = font?.meta ?: return false
+        return axis("ital") != null || axis("slnt") != null || m.italicSupport || Math.abs(m.italicAngle) > 0.01f
+    }
+
+    private fun updateButtonVisibility() {
+        binding.btnBold.visibility = if (boldHidden()) View.GONE else View.VISIBLE
+        binding.btnItalic.visibility = if (italicHidden()) View.GONE else View.VISIBLE
     }
 
     private fun applyTypeface() {
         val f = font ?: return
         val tf = TypefaceLoader.getTypeface(f.id) ?: return
-        // No synthetic bold/italic when the matching axis exists: the axis does it properly.
-        val bold = PreviewState.isBold && axis("wght") == null
-        val italic = PreviewState.isItalic && axis("ital") == null
+        // No synthetic bold/italic when an axis exists or the font already is bold/italic.
+        val bold = PreviewState.isBold && !boldHidden()
+        val italic = PreviewState.isItalic && !italicHidden()
         val style = when {
             bold && italic -> Typeface.BOLD_ITALIC
             bold -> Typeface.BOLD
