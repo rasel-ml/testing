@@ -75,7 +75,9 @@ object OpenTypeFeatures {
         if (o < 0 || o + 4 > b.size) throw IndexOutOfBoundsException()
         else ((u16(b, o).toLong() shl 16) or u16(b, o + 2).toLong())
 
-    fun parse(src: FontSource): FontFeatures? = try {
+    fun parse(src: FontSource): FontFeatures? = try { parseUnsafe(src) } catch (_: Exception) { null }
+
+    private fun parseUnsafe(src: FontSource): FontFeatures? {
         val tables = FontParser.readDirectory(src) ?: return null
         fun bytes(tag: String) = tables[tag]?.let { src.read(it.offset, it.length) }
 
@@ -96,8 +98,8 @@ object OpenTypeFeatures {
         val gposTags = gpos?.let { featureTags(it) } ?: emptyList()
         val categories = if (gsub != null) readCategories(gsub, cmap.glyphToCp) else emptyMap()
 
-        FontFeatures(gsubTags.distinct().sorted(), gposTags.distinct().sorted(), categories, marks, unencoded)
-    } catch (_: Exception) { null }
+        return FontFeatures(gsubTags.distinct().sorted(), gposTags.distinct().sorted(), categories, marks, unencoded)
+    }
 
     // ── cmap ────────────────────────────────────────────────────────────────
 
