@@ -36,7 +36,6 @@ class GlyphUiHelper(
 
     private lateinit var adapter: GlyphAdapter
     private lateinit var featureAdapter: FeatureAdapter
-    private var unicodePages   = listOf<GlyphScriptDefs.BlockPage>()
     private var columns        = 3
     private var featureColumns = 3
 
@@ -107,11 +106,10 @@ class GlyphUiHelper(
                 GlyphScriptDefs.buildPages(font.meta.coverage, showAll)
                     .sortedByDescending { it.presentCount.toDouble() / it.blockSize.coerceAtLeast(1) }
             }
-            unicodePages = pages
             allPages = pages
             searchPages = pages
             renderPage()
-            loadFeaturePages()
+            loadFeatures()
         }
     }
 
@@ -122,47 +120,131 @@ class GlyphUiHelper(
         }
     }
 
-    private fun statsText(page: GlyphScriptDefs.BlockPage) =
-        page.cells?.size?.toString() ?: "${page.presentCount} / ${page.blockSize}"
+    private fun statsText(page: GlyphScriptDefs.BlockPage) = "${page.presentCount} / ${page.blockSize}"
 
-    /** Adds combining marks, ligatures, small caps, … pages once the font's tables have been read. */
-    private fun loadFeaturePages() {
+    // ── Character categories ────────────────────────────────────────────────
+
+    private var category = GlyphCategory.UNICODE
+    private var featureCells = mapOf<GlyphCategory, List<FeatureCell>>()
+    private var contextualRules = 0
+
+    private fun loadFeatures() {
         scope.launch {
             val ctx = binding.root.context.applicationContext
             val feats = FontFeaturesLoader.load(ctx, font.id, font.uri) ?: return@launch
-            val pages = ArrayList<GlyphScriptDefs.BlockPage>()
-            if (feats.combiningMarks.isNotEmpty()) {
-                val cells = feats.combiningMarks.map { FeatureCell.mark(it) }
-                pages.add(GlyphScriptDefs.BlockPage(ctx.getString(R.string.feat_combining_marks), cells.size, emptyList(), cells.size, cells))
-            }
+            val map = LinkedHashMap<GlyphCategory, List<FeatureCell>>()
+            if (feats.combiningMarks.isNotEmpty()) map[GlyphCategory.COMBINING] = feats.combiningMarks.map { FeatureCell.mark(it) }
             for ((cat, r) in feats.categories) {
-                if (!cat.previewable || r.entries.isEmpty()) continue
-                val cells = r.entries.map { FeatureCell.from(it) }
-                pages.add(GlyphScriptDefs.BlockPage(cat.title(ctx), r.total, emptyList(), cells.size, cells))
+                val g = cat.toGlyphCategory()
+                if (g == GlyphCategory.CONTEXTUAL) contextualRules = r.total
+                if (r.entries.isNotEmpty()) map[g] = r.entries.map { FeatureCell.from(it) }
             }
-            if (pages.isEmpty()) return@launch
-            allPages = unicodePages + pages
-            reapplySearch()
+            featureCells = GlyphCategory.values().filter { it in map }.associateWith { map.getValue(it) }
+            buildCategoryBar()
         }
+    }
+
+    private fun buildCategoryBar() {
+        val ctx = binding.root.context
+        val dp = ctx.resources.displayMetrics.density
+        val row = binding.categoryRow
+        row.removeAllViews()
+        val cats = GlyphCategory.values().filter {
+            it == GlyphCategory.UNICODE || it in featureCells || (it == GlyphCategory.CONTEXTUAL && contextualRules > 0)
+        }
+        if (cats.size == 1) { binding.categoryBar.visibility = android.view.View.GONE; return }     // plain font: nothing to switch between
+        binding.categoryBar.visibility = android.view.View.VISIBLE
+        for (c in cats) {
+            val chip = TextView(ctx).apply {
+                text = c.label(ctx)
+                textSize = 13f
+                gravity = android.view.Gravity.CENTER
+                setPadding((14 * dp).toInt(), 0, (14 * dp).toInt(), 0)
+                isClickable = true; isFocusable = true
+                tag = c
+                setOnClickListener { selectCategory(c) }
+            }
+            row.addView(chip, android.widget.LinearLayout.LayoutParams(-2, (32 * dp).toInt()).apply { marginEnd = (6 * dp).toInt() })
+        }
+        styleChips()
+    }
+
+    private fun styleChips() {
+        val p = ThemeManager.activePalette
+        val dp = binding.root.context.resources.displayMetrics.density
+        for (i in 0 until binding.categoryRow.childCount) {
+            val tv = binding.categoryRow.getChildAt(i) as TextView
+            val on = tv.tag == category
+            val dim = tv.tag == GlyphCategory.CONTEXTUAL && GlyphCategory.CONTEXTUAL !in featureCells
+            tv.background = GradientDrawable().apply {
+                cornerRadius = 16f * dp
+                setColor(if (on) Color.argb(75, Color.red(p.accent), Color.green(p.accent), Color.blue(p.accent)) else Color.TRANSPARENT)
+                setStroke(dp.toInt().coerceAtLeast(1), if (on) p.accent else p.textMuted)
+            }
+            tv.setTextColor(if (on) p.accent else p.textMuted)
+            tv.alpha = if (dim) 0.55f else 1f
+        }
+    }
+
+    private fun selectCategory(c: GlyphCategory) {
+        val ctx = binding.root.context
+        if (c == GlyphCategory.CONTEXTUAL && c !in featureCells) {
+            android.widget.Toast.makeText(ctx, ctx.getString(R.string.glyph_contextual_note, contextualRules), android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        if (c == category) return
+        category = c
+        styleChips()
+        applyCategory()
+    }
+
+    private fun applyCategory() {
+        if (category == GlyphCategory.UNICODE) {
+            binding.paginationBar.visibility = android.view.View.VISIBLE
+            lastNavDir = 0
+            reapplySearch()
+        } else {
+            binding.paginationBar.visibility = android.view.View.GONE
+            renderFeatureCategory()
+        }
+    }
+
+    private fun renderFeatureCategory() {
+        val ctx = binding.root.context
+        val p = ThemeManager.activePalette
+        val all = featureCells[category].orEmpty()
+        val q = searchQuery.trim()
+        val cells = if (q.isEmpty()) all else all.filter { c ->
+            val shown = c.text.removePrefix("\u25CC")
+            if (searchMode == "unicode") {
+                val u = q.uppercase().removePrefix("U+")
+                shown.codePoints().toArray().any { "%04X".format(it).contains(u) }
+            } else q.any { ch -> shown.contains(ch) }
+        }
+        listOf(binding.tvScriptName, binding.tvScriptPrev, binding.tvScriptNext).forEach { it.animate().cancel(); it.scaleX = 1f; it.scaleY = 1f }
+        binding.tvScriptName.text = category.label(ctx)
+        binding.tvScriptName.alpha = 1f
+        binding.tvScriptName.setTextColor(p.textPrimary)
+        binding.tvScriptStats.alpha = 1f
+        binding.tvScriptStats.text = if (q.isEmpty()) "${all.size}" else "${cells.size} / ${all.size}"
+        binding.tvScriptPrev.text = ""; binding.tvScriptPrev.alpha = 0f
+        binding.tvScriptNext.text = ""; binding.tvScriptNext.alpha = 0f
+        binding.tvScriptPrev.setOnClickListener(null); binding.tvScriptNext.setOnClickListener(null)
+        if (binding.rvGlyphs.adapter !== featureAdapter) {
+            binding.rvGlyphs.adapter = featureAdapter
+            (binding.rvGlyphs.layoutManager as GridLayoutManager).spanCount = featureColumns
+        }
+        featureAdapter.update(cells, TypefaceLoader.getTypeface(font.id))
     }
 
     private fun activePages() = if (searchQuery.isBlank()) allPages else searchPages
 
     private fun reapplySearch() {
+        if (category != GlyphCategory.UNICODE) { renderFeatureCategory(); return }
         if (searchQuery.isBlank()) { searchPages = allPages; renderPage(); return }
         val q = searchQuery.trim()
         if (q.isEmpty()) { searchPages = allPages; renderPage(); return }
         searchPages = allPages.mapNotNull { page ->
-            page.cells?.let { cells ->
-                val hit = cells.filter { c ->
-                    val shown = c.text.removePrefix("\u25CC")
-                    if (searchMode == "unicode") {
-                        val u = q.uppercase().removePrefix("U+")
-                        shown.codePoints().toArray().any { "%04X".format(it).contains(u) }
-                    } else q.any { ch -> shown.contains(ch) }
-                }
-                return@mapNotNull if (hit.isEmpty()) null else page.copy(cells = hit, presentCount = hit.size)
-            }
             val matched = page.codepoints.filter { cp ->
                 when (searchMode) {
                     "unicode" -> {
@@ -221,17 +303,8 @@ class GlyphUiHelper(
 
         // ── Glyph grid ────────────────────────────────────────────────────
         val tf = TypefaceLoader.getTypeface(font.id)
-        val cells = page.cells
-        if (cells != null) {
-            if (binding.rvGlyphs.adapter !== featureAdapter) {
-                binding.rvGlyphs.adapter = featureAdapter
-                (binding.rvGlyphs.layoutManager as GridLayoutManager).spanCount = featureColumns
-            }
-            featureAdapter.update(cells, tf)
-        } else {
-            useGlyphAdapter()
-            adapter.update(page.codepoints, showAll, tf)
-        }
+        useGlyphAdapter()
+        adapter.update(page.codepoints, showAll, tf)
 
         // ── Script label morph animation ──────────────────────────────────
         // On first load (lastNavDir == 0) just set values directly.

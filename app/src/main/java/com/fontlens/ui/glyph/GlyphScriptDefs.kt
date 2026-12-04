@@ -123,9 +123,7 @@ object GlyphScriptDefs {
         val name: String,
         val blockSize: Int,
         val codepoints: List<Int>,
-        val presentCount: Int,
-        /** Set for OpenType-feature pages (ligatures, small caps, …); [codepoints] is empty for those. */
-        val cells: List<FeatureCell>? = null
+        val presentCount: Int
     )
 
     const val OTHER_NAME = "Other"

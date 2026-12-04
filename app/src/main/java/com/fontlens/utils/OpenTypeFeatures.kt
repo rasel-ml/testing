@@ -1,29 +1,31 @@
 package com.fontlens.utils
 
-/** Groups of OpenType features that are meaningful to show to a user. */
+/** Groups of OpenType features shown in the Glyph and Info screens (Unicode and Combining come from the cmap). */
 enum class FeatureCategory {
-    LIGATURES, SMALL_CAPS, SWASH, STYLISTIC_ALTERNATES, STYLISTIC_SETS, CHARACTER_VARIANTS,
-    FIGURES, SCRIPTS_FRACTIONS, OTHER_ALTERNATES, CONTEXTUAL;
-
-    /** Categories whose results can be drawn as "input characters → glyph" cells. */
-    val previewable: Boolean get() = this != CONTEXTUAL
+    LIGATURES, CONJUNCTS, ALTERNATES, SWASHES, SMALL_CAPS, CONTEXTUAL, OTHER;
 
     companion object {
         private val SS = Regex("ss(0[1-9]|1[0-9]|20)")
         private val CV = Regex("cv(0[1-9]|[1-9][0-9])")
 
+        /** Indic (and Khmer) shaping features that build conjuncts, half forms and vowel-sign ligatures. */
+        private val CONJUNCT_TAGS = setOf("akhn", "cjct", "pres", "psts", "blws", "abvs", "vatu", "pstf", "half", "blwf", "rphf", "haln", "pref", "rkrf", "cfar")
+        private val OTHER_TAGS = setOf(
+            "onum", "lnum", "pnum", "tnum", "zero", "sups", "subs", "sinf", "ordn", "numr", "dnom", "frac",
+            "case", "hist", "titl", "nalt", "ornm", "cpsp", "nukt", "hwid", "fwid", "pwid", "twid", "qwid",
+            "jp78", "jp83", "jp90", "jp04", "smpl", "trad", "expt", "nlck", "hojo", "ruby", "mgrk"
+        )
+
         fun of(tag: String): FeatureCategory? = when (tag) {
             "liga", "clig", "dlig", "hlig", "rlig" -> LIGATURES
             "smcp", "c2sc", "pcap", "c2pc" -> SMALL_CAPS
-            "swsh", "cswh" -> SWASH
-            "salt" -> STYLISTIC_ALTERNATES
-            "onum", "lnum", "pnum", "tnum", "zero" -> FIGURES
-            "sups", "subs", "sinf", "ordn", "numr", "dnom", "frac" -> SCRIPTS_FRACTIONS
-            "case", "hist", "titl", "nalt", "ornm" -> OTHER_ALTERNATES
+            "swsh", "cswh" -> SWASHES
+            "salt" -> ALTERNATES
             "calt", "rclt" -> CONTEXTUAL
             else -> when {
-                SS.matches(tag) -> STYLISTIC_SETS
-                CV.matches(tag) -> CHARACTER_VARIANTS
+                tag in CONJUNCT_TAGS -> CONJUNCTS
+                SS.matches(tag) || CV.matches(tag) -> ALTERNATES
+                tag in OTHER_TAGS -> OTHER
                 else -> null
             }
         }
@@ -32,7 +34,8 @@ enum class FeatureCategory {
 
 /**
  * One previewable substitution: typing [input] with feature [tag] on gives the glyph. [alt] is the 1-based
- * alternate to request when the feature offers several ([altCount] > 1), otherwise 1.
+ * alternate to request when the feature offers several ([altCount] > 1), otherwise 1. [alt] is 0 for conjuncts, which
+ * form through the script's normal shaping and need no feature switched on.
  */
 class FeatureEntry(val input: String, val tag: String, val alt: Int, val altCount: Int)
 
@@ -207,9 +210,9 @@ object OpenTypeFeatures {
     private class LookupInfo(val count: Int, val rules: Int, val subs: List<Sub>)
 
     /** [inputs] are glyph ids; [alt] is 1-based; [altCount] how many alternates the input has. */
-    private class Sub(val inputs: IntArray, val alt: Int, val altCount: Int)
+    private class Sub(val inputs: IntArray, val output: Int, val alt: Int, val altCount: Int)
 
-    private fun readLookup(t: ByteArray, ll: Int, index: Int, glyphToCp: Map<Int, Int>): LookupInfo {
+    private fun readLookup(t: ByteArray, ll: Int, index: Int): LookupInfo {
         val lookup = ll + u16(t, ll + 2 + 2 * index)
         val type = u16(t, lookup)
         val subCount = u16(t, lookup + 4)
@@ -224,10 +227,10 @@ object OpenTypeFeatures {
             }
             try {
                 when (stype) {
-                    1 -> count += single(t, st, glyphToCp, subs)
+                    1 -> count += single(t, st, subs)
                     2 -> count += u16(t, st + 4)
-                    3 -> count += alternates(t, st, glyphToCp, subs)
-                    4 -> count += ligatures(t, st, glyphToCp, subs)
+                    3 -> count += alternates(t, st, subs)
+                    4 -> count += ligatures(t, st, subs)
                     5 -> rules += contextRules(t, st, chained = false)
                     6 -> rules += contextRules(t, st, chained = true)
                     8 -> rules += reverseRules(t, st)
@@ -237,28 +240,31 @@ object OpenTypeFeatures {
         return LookupInfo(count, rules, subs)
     }
 
-    private fun mapped(glyphs: IntArray, glyphToCp: Map<Int, Int>): Boolean = glyphs.all { it in glyphToCp }
-
-    private fun single(t: ByteArray, st: Int, g2c: Map<Int, Int>, subs: MutableList<Sub>): Int {
+    private fun single(t: ByteArray, st: Int, subs: MutableList<Sub>): Int {
         val cov = coverage(t, st + u16(t, st + 2))
-        for (g in cov) if (subs.size < MAX_ENTRIES_PER_LOOKUP && g in g2c) subs.add(Sub(intArrayOf(g), ALT_NONE, 1))
+        val format = u16(t, st)
+        for ((i, g) in cov.withIndex()) {
+            if (subs.size >= MAX_ENTRIES_PER_LOOKUP) break
+            val out = if (format == 1) (g + s16(t, st + 4)) and 0xFFFF else u16(t, st + 6 + 2 * i)
+            subs.add(Sub(intArrayOf(g), out, ALT_NONE, 1))
+        }
         return cov.size
     }
 
-    private fun alternates(t: ByteArray, st: Int, g2c: Map<Int, Int>, subs: MutableList<Sub>): Int {
+    private fun alternates(t: ByteArray, st: Int, subs: MutableList<Sub>): Int {
         val cov = coverage(t, st + u16(t, st + 2))
         val n = u16(t, st + 4)
         val sets = minOf(n, cov.size)
         for (i in 0 until sets) {
-            val g = cov[i]
-            if (g !in g2c || subs.size >= MAX_ENTRIES_PER_LOOKUP) continue
-            val alts = u16(t, st + u16(t, st + 6 + 2 * i))
-            for (a in 1..minOf(alts, MAX_ALTERNATES)) subs.add(Sub(intArrayOf(g), a, alts))
+            if (subs.size >= MAX_ENTRIES_PER_LOOKUP) break
+            val set = st + u16(t, st + 6 + 2 * i)
+            val alts = u16(t, set)
+            for (a in 1..minOf(alts, MAX_ALTERNATES)) subs.add(Sub(intArrayOf(cov[i]), u16(t, set + 2 * a), a, alts))
         }
         return sets
     }
 
-    private fun ligatures(t: ByteArray, st: Int, g2c: Map<Int, Int>, subs: MutableList<Sub>): Int {
+    private fun ligatures(t: ByteArray, st: Int, subs: MutableList<Sub>): Int {
         val cov = coverage(t, st + u16(t, st + 2))
         val setCount = u16(t, st + 4)
         var total = 0
@@ -271,7 +277,7 @@ object OpenTypeFeatures {
                 total++
                 if (comps < 2 || subs.size >= MAX_ENTRIES_PER_LOOKUP) continue
                 val inputs = IntArray(comps) { if (it == 0) cov[i] else u16(t, lig + 4 + 2 * (it - 1)) }
-                if (mapped(inputs, g2c)) subs.add(Sub(inputs, ALT_NONE, 1))
+                subs.add(Sub(inputs, u16(t, lig), ALT_NONE, 1))
             }
         }
         return total
@@ -316,12 +322,15 @@ object OpenTypeFeatures {
             lookupsByTag.getOrPut(f.tag) { LinkedHashSet() }.addAll(f.lookups.filter { it < lookupCount })
         }
         val memo = HashMap<Int, LookupInfo?>()
-        fun lookup(i: Int) = memo.getOrPut(i) { try { readLookup(t, ll, i, g2c) } catch (_: Exception) { null } }
+        fun lookup(i: Int) = memo.getOrPut(i) { try { readLookup(t, ll, i) } catch (_: Exception) { null } }
 
         val total = HashMap<FeatureCategory, Int>()
         val tagCounts = HashMap<FeatureCategory, LinkedHashMap<String, Int>>()
         val entries = HashMap<FeatureCategory, MutableList<FeatureEntry>>()
         val seen = HashSet<String>()
+        val conjunctSubs = ArrayList<Pair<String, Sub>>()
+
+        fun text(cps: List<Int>): String = StringBuilder().also { sb -> cps.forEach { sb.appendCodePoint(it) } }.toString()
 
         for ((tag, lookups) in lookupsByTag.toSortedMap()) {
             val cat = FeatureCategory.of(tag)!!
@@ -329,16 +338,41 @@ object OpenTypeFeatures {
             for (li in lookups) {
                 val info = lookup(li) ?: continue
                 tagTotal += info.count + if (cat == FeatureCategory.CONTEXTUAL) info.rules else 0
-                if (!cat.previewable) continue
                 for (s in info.subs) {
-                    val text = StringBuilder().also { sb -> s.inputs.forEach { sb.appendCodePoint(g2c.getValue(it)) } }.toString()
-                    if (seen.add("$tag|$text|${s.alt}"))
-                        entries.getOrPut(cat) { ArrayList() }.add(FeatureEntry(text, tag, s.alt, s.altCount))
+                    if (cat == FeatureCategory.CONJUNCTS) { conjunctSubs.add(tag to s); continue }
+                    if (!s.inputs.all { it in g2c }) continue            // an input without a character cannot be typed
+                    val input = text(s.inputs.map { g2c.getValue(it) })
+                    if (seen.add("$tag|$input|${s.alt}"))
+                        entries.getOrPut(cat) { ArrayList() }.add(FeatureEntry(input, tag, s.alt, s.altCount))
                 }
             }
             if (tagTotal > 0) {
                 total[cat] = (total[cat] ?: 0) + tagTotal
                 tagCounts.getOrPut(cat) { LinkedHashMap() }[tag] = tagTotal
+            }
+        }
+
+        if (conjunctSubs.isNotEmpty()) {
+            // Indic fonts build conjuncts in steps (consonant + virama -> half form, half form + consonant -> ligature),
+            // so intermediate glyphs have no character. Resolve every glyph to the characters that produce it.
+            val chars = HashMap<Int, List<Int>>()
+            g2c.forEach { (g, cp) -> chars[g] = listOf(cp) }
+            repeat(8) {
+                var changed = false
+                for ((_, s) in conjunctSubs) {
+                    if (s.output in chars || !s.inputs.all { it in chars }) continue
+                    chars[s.output] = s.inputs.flatMap { chars.getValue(it) }
+                    changed = true
+                }
+                if (!changed) return@repeat
+            }
+            for ((tag, s) in conjunctSubs) {
+                if (s.inputs.size < 2 || !s.inputs.all { it in chars }) continue
+                val cps = s.inputs.flatMap { chars.getValue(it) }.toMutableList()
+                if (Character.getType(cps[0]).toByte().let { it == Character.NON_SPACING_MARK || it == Character.COMBINING_SPACING_MARK })
+                    cps.add(0, 0x25CC)                                    // a lone sign needs a base to be drawn on
+                val input = text(cps)
+                if (seen.add("conj|$input")) entries.getOrPut(FeatureCategory.CONJUNCTS) { ArrayList() }.add(FeatureEntry(input, tag, 0, 1))
             }
         }
         return FeatureCategory.values().filter { it in total }.associateWith {

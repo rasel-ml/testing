@@ -26,6 +26,26 @@ class OpenTypeFeaturesTest {
         return header + scriptList + featureList + lookupList
     }
 
+    /** Ligature subtable: [first] + [comp] -> [out]. */
+    private fun ligSub(first: Int, comp: Int, out: Int) = u16s(1, 8, 1, 14) + u16s(1, 1, first) + u16s(1, 4) + u16s(out, 2, comp)
+
+    /** `half`: a+b -> glyph 40 (no character); `cjct`: glyph 40 + c -> glyph 41. Like an Indic half form feeding a conjunct. */
+    private fun conjunctGsub(): ByteArray {
+        val l0 = u16s(4, 0, 1, 8) + ligSub(1, 2, 40)
+        val l1 = u16s(4, 0, 1, 8) + ligSub(40, 3, 41)
+        val lookupList = u16s(2, 6, 6 + l0.size) + l0 + l1
+        val featureList = u16s(2) + "cjct".toByteArray() + u16s(14) + "half".toByteArray() + u16s(20) + u16s(0, 1, 1) + u16s(0, 1, 0)
+        val header = SyntheticFont.bytes { writeInt(0x00010000); writeShort(10); writeShort(12); writeShort(12 + featureList.size) }
+        return header + u16s(0) + featureList + lookupList
+    }
+
+    @Test fun resolvesConjunctsThroughIntermediateGlyphs() {
+        val bytes = SyntheticFont.build(ranges = listOf(0x61..0x7A), gsub = conjunctGsub(), glyphCount = 60)
+        val conj = OpenTypeFeatures.parse(BytesSource(bytes))!!.categories.getValue(FeatureCategory.CONJUNCTS)
+        assertEquals(setOf("ab", "abc"), conj.entries.map { it.input }.toSet())     // "abc" needs glyph 40 resolved to "ab"
+        assertTrue(conj.entries.all { it.alt == 0 })                                // conjuncts use natural shaping
+    }
+
     private fun font() = SyntheticFont.build(ranges = listOf(0x61..0x7A, 0x300..0x302), gsub = gsub(), glyphCount = 60)
 
     @Test fun staticFontHasNothing() {

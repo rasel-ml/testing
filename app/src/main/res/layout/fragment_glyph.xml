@@ -93,6 +93,28 @@
         </FrameLayout>
     </androidx.appcompat.widget.Toolbar>
 
+    <!-- ══ CHARACTER CATEGORIES (Unicode, Combining, Ligatures, Conjuncts, …) — filled by code ═════ -->
+    <HorizontalScrollView
+        android:id="@+id/category_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="?attr/bgSidebar"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar">
+
+        <LinearLayout
+            android:id="@+id/category_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="4dp" />
+    </HorizontalScrollView>
+
     <!-- ══ SCRIPT HEADER BAR ═══════════════════════════════════════════════
          [← prev script (dim)] | [current script + count] | [next script (dim) →]
          Tapping prev/next slides to that script.
@@ -105,7 +127,7 @@
         android:background="?attr/bgSidebar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar">
+        app:layout_constraintTop_toBottomOf="@id/category_bar">
 
         <!-- Three-column nav row — equal weights so current is always centered -->
         <LinearLayout
