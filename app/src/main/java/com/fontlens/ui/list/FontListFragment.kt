@@ -153,7 +153,7 @@ class FontListFragment : Fragment() {
             val ids = vm.selection.value
             if (ids.isEmpty()) return@setOnClickListener
             FontRepository.setFavorite(ids, !favoritesMode)
-            toast(getString(if (favoritesMode) R.string.toast_removed_favorites else R.string.toast_added_favorites, ids.size))
+            toast(resources.getQuantityString(if (favoritesMode) R.plurals.toast_removed_favorites else R.plurals.toast_added_favorites, ids.size, ids.size))
             vm.clearSelection()
         }
         binding.btnSelDelete.setOnClickListener { confirmDeleteSelection() }
@@ -186,7 +186,7 @@ class FontListFragment : Fragment() {
         when (e) {
             is FolderScanner.Event.Loaded -> toast(
                 if (e.found == 0) getString(R.string.scan_none, e.folder)
-                else getString(R.string.scan_done, e.added, e.found, e.folder))
+                else resources.getQuantityString(R.plurals.scan_done, e.added, e.added, e.found, e.folder))
             is FolderScanner.Event.Unreadable -> toast(getString(R.string.scan_unreadable, e.folder))
         }
     }
@@ -215,11 +215,11 @@ class FontListFragment : Fragment() {
         if (ids.isEmpty()) return
         val ctx = requireContext()
         AlertDialog.Builder(ctx)
-            .setTitle(getString(R.string.delete_n_title, ids.size))
+            .setTitle(resources.getQuantityString(R.plurals.delete_n_title, ids.size, ids.size))
             .setMessage(R.string.delete_n_message)
             .setPositiveButton(R.string.delete_from_storage) { _, _ ->
                 AlertDialog.Builder(ctx)
-                    .setTitle(getString(R.string.perm_delete_n_title, ids.size))
+                    .setTitle(resources.getQuantityString(R.plurals.perm_delete_n_title, ids.size, ids.size))
                     .setMessage(R.string.cannot_be_undone)
                     .setPositiveButton(R.string.delete) { _, _ ->
                         val uris = ids.mapNotNull { FontRepository.getById(it)?.uri }
@@ -231,7 +231,7 @@ class FontListFragment : Fragment() {
             .setNeutralButton(R.string.remove_from_library) { _, _ ->
                 FontRepository.hideFromLibrary(ids)
                 vm.clearSelection()
-                toast(getString(R.string.toast_removed, ids.size))
+                toast(resources.getQuantityString(R.plurals.toast_removed, ids.size, ids.size))
             }
             .setNegativeButton(R.string.cancel, null).show()
     }
@@ -241,9 +241,9 @@ class FontListFragment : Fragment() {
         if (_binding == null && context == null) return
         val ctx = context ?: return
         Toast.makeText(ctx, when {
-            deleted.size == requested -> ctx.getString(R.string.toast_deleted_all, deleted.size)
+            deleted.size == requested -> ctx.resources.getQuantityString(R.plurals.toast_deleted_all, deleted.size, deleted.size)
             deleted.isEmpty() -> ctx.getString(R.string.toast_delete_failed)
-            else -> ctx.getString(R.string.toast_deleted_some, deleted.size, requested)
+            else -> ctx.resources.getQuantityString(R.plurals.toast_deleted_some, requested, deleted.size, requested)
         }, Toast.LENGTH_SHORT).show()
     }
 

@@ -189,7 +189,7 @@ class GlyphUiHelper(
     private fun selectCategory(c: GlyphCategory) {
         val ctx = binding.root.context
         if (c == GlyphCategory.CONTEXTUAL && c !in featureCells) {
-            android.widget.Toast.makeText(ctx, ctx.getString(R.string.glyph_contextual_note, contextualRules), android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(ctx, ctx.resources.getQuantityString(R.plurals.glyph_contextual_note, contextualRules, contextualRules), android.widget.Toast.LENGTH_LONG).show()
             return
         }
         if (c == category) return

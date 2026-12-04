@@ -48,6 +48,7 @@
         <!-- Font Info -->
         <ImageView
             android:id="@+id/btn_info"
+            android:contentDescription="@string/tooltip_font_info"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -61,6 +62,7 @@
         <!-- Metadata -->
         <ImageView
             android:id="@+id/btn_meta"
+            android:contentDescription="@string/tooltip_font_metadata"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -74,6 +76,7 @@
         <!-- Glyph Map -->
         <ImageView
             android:id="@+id/btn_glyph"
+            android:contentDescription="@string/tooltip_glyph_map"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -94,6 +97,7 @@
         <!-- Reset styles -->
         <ImageView
             android:id="@+id/btn_reset"
+            android:contentDescription="@string/tooltip_reset"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -107,6 +111,7 @@
         <!-- Capture to PNG -->
         <ImageView
             android:id="@+id/btn_capture"
+            android:contentDescription="@string/tooltip_capture"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -139,6 +144,7 @@
         <!-- Delete -->
         <ImageView
             android:id="@+id/btn_delete"
+            android:contentDescription="@string/tooltip_delete"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -153,6 +159,7 @@
         <!-- Favorite -->
         <ImageView
             android:id="@+id/btn_favorite"
+            android:contentDescription="@string/tooltip_favorite"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -178,6 +185,8 @@
     <!-- ── Background image layer (behind preview) ── -->
     <ImageView
         android:id="@+id/iv_bg_image"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:scaleType="centerCrop"
@@ -361,6 +370,7 @@
             <!-- Align -->
             <ImageView
                 android:id="@+id/btn_align"
+            android:contentDescription="@string/tooltip_alignment"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"

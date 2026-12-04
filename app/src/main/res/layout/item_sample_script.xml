@@ -24,6 +24,7 @@
         <!-- Drag handle -->
         <ImageView
             android:id="@+id/iv_drag_handle"
+            android:contentDescription="@string/cd_drag_handle"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/ic_drag_handle"
