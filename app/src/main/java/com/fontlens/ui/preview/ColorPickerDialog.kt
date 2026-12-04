@@ -287,7 +287,7 @@ object ColorPickerDialog {
                         val h = FloatArray(3); Color.colorToHSV(parsed, h)
                         hue = h[0]; sat = h[1]; value = h[2]
                         suppressSync = true
-                        currBgRef?.setColor(currentColor())
+                        currBg.setColor(currentColor())
                         svView.rebuild()
                         hueView.invalidate()
                         currEdit.invalidate()
