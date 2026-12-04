@@ -10,6 +10,7 @@ import com.fontlens.R
 import com.fontlens.data.FontItem
 import com.fontlens.data.FontRepository
 import com.fontlens.databinding.FragmentGlyphBinding
+import com.fontlens.utils.FontFeaturesLoader
 import com.fontlens.utils.ThemeManager
 import com.fontlens.utils.TypefaceLoader
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +35,10 @@ class GlyphUiHelper(
     private var lastNavDir     = 0         // +1 forward, -1 backward, 0 initial
 
     private lateinit var adapter: GlyphAdapter
+    private lateinit var featureAdapter: FeatureAdapter
+    private var unicodePages   = listOf<GlyphScriptDefs.BlockPage>()
+    private var columns        = 3
+    private var featureColumns = 3
 
     fun setup() {
         val tf      = TypefaceLoader.getTypeface(font.id)
@@ -79,7 +84,9 @@ class GlyphUiHelper(
         val dm          = ctx.resources.displayMetrics
         val screenWidthDp = dm.widthPixels / dm.density
         val cellSlotDp  = 76f   // cell width (68dp) + margins (4dp each side)
-        val columns     = (screenWidthDp / cellSlotDp).toInt().coerceAtLeast(3)
+        columns         = (screenWidthDp / cellSlotDp).toInt().coerceAtLeast(3)
+        featureColumns  = (screenWidthDp / 92f).toInt().coerceAtLeast(3)    // feature cells are a little wider
+        featureAdapter  = FeatureAdapter(tf)
         binding.rvGlyphs.layoutManager = GridLayoutManager(ctx, columns)
         // 4dp spacing on every side of every cell → 8dp gap between cells, 4dp at edges
         val spacingPx = (4f * dm.density).toInt()
@@ -100,9 +107,42 @@ class GlyphUiHelper(
                 GlyphScriptDefs.buildPages(font.meta.coverage, showAll)
                     .sortedByDescending { it.presentCount.toDouble() / it.blockSize.coerceAtLeast(1) }
             }
+            unicodePages = pages
             allPages = pages
             searchPages = pages
             renderPage()
+            loadFeaturePages()
+        }
+    }
+
+    private fun useGlyphAdapter() {
+        if (binding.rvGlyphs.adapter !== adapter) {
+            binding.rvGlyphs.adapter = adapter
+            (binding.rvGlyphs.layoutManager as GridLayoutManager).spanCount = columns
+        }
+    }
+
+    private fun statsText(page: GlyphScriptDefs.BlockPage) =
+        page.cells?.size?.toString() ?: "${page.presentCount} / ${page.blockSize}"
+
+    /** Adds combining marks, ligatures, small caps, … pages once the font's tables have been read. */
+    private fun loadFeaturePages() {
+        scope.launch {
+            val ctx = binding.root.context.applicationContext
+            val feats = FontFeaturesLoader.load(ctx, font.id, font.uri) ?: return@launch
+            val pages = ArrayList<GlyphScriptDefs.BlockPage>()
+            if (feats.combiningMarks.isNotEmpty()) {
+                val cells = feats.combiningMarks.map { FeatureCell.mark(it) }
+                pages.add(GlyphScriptDefs.BlockPage(ctx.getString(R.string.feat_combining_marks), cells.size, emptyList(), cells.size, cells))
+            }
+            for ((cat, r) in feats.categories) {
+                if (!cat.previewable || r.entries.isEmpty()) continue
+                val cells = r.entries.map { FeatureCell.from(it) }
+                pages.add(GlyphScriptDefs.BlockPage(cat.title(ctx), r.total, emptyList(), cells.size, cells))
+            }
+            if (pages.isEmpty()) return@launch
+            allPages = unicodePages + pages
+            reapplySearch()
         }
     }
 
@@ -113,6 +153,16 @@ class GlyphUiHelper(
         val q = searchQuery.trim()
         if (q.isEmpty()) { searchPages = allPages; renderPage(); return }
         searchPages = allPages.mapNotNull { page ->
+            page.cells?.let { cells ->
+                val hit = cells.filter { c ->
+                    val shown = c.text.removePrefix("\u25CC")
+                    if (searchMode == "unicode") {
+                        val u = q.uppercase().removePrefix("U+")
+                        shown.codePoints().toArray().any { "%04X".format(it).contains(u) }
+                    } else q.any { ch -> shown.contains(ch) }
+                }
+                return@mapNotNull if (hit.isEmpty()) null else page.copy(cells = hit, presentCount = hit.size)
+            }
             val matched = page.codepoints.filter { cp ->
                 when (searchMode) {
                     "unicode" -> {
@@ -145,6 +195,7 @@ class GlyphUiHelper(
             binding.btnNext.alpha      = 0.3f
             binding.tvScriptPrev.text  = ""
             binding.tvScriptNext.text  = ""
+            useGlyphAdapter()
             adapter.update(emptyList(), false, null)
             return
         }
@@ -170,7 +221,17 @@ class GlyphUiHelper(
 
         // ── Glyph grid ────────────────────────────────────────────────────
         val tf = TypefaceLoader.getTypeface(font.id)
-        adapter.update(page.codepoints, showAll, tf)
+        val cells = page.cells
+        if (cells != null) {
+            if (binding.rvGlyphs.adapter !== featureAdapter) {
+                binding.rvGlyphs.adapter = featureAdapter
+                (binding.rvGlyphs.layoutManager as GridLayoutManager).spanCount = featureColumns
+            }
+            featureAdapter.update(cells, tf)
+        } else {
+            useGlyphAdapter()
+            adapter.update(page.codepoints, showAll, tf)
+        }
 
         // ── Script label morph animation ──────────────────────────────────
         // On first load (lastNavDir == 0) just set values directly.
@@ -264,7 +325,7 @@ class GlyphUiHelper(
 
         // Stats counter fades in
         binding.tvScriptStats.alpha = 0f
-        binding.tvScriptStats.text  = "${page.presentCount} / ${page.blockSize}"
+        binding.tvScriptStats.text  = statsText(page)
         binding.tvScriptStats.animate().alpha(1f).setDuration(200).start()
     }
 
@@ -280,7 +341,7 @@ class GlyphUiHelper(
         binding.tvScriptName.scaleX = 1f; binding.tvScriptName.scaleY = 1f
         binding.tvScriptName.setTextColor(p.textPrimary)
 
-        binding.tvScriptStats.text  = "${page.presentCount} / ${page.blockSize}"
+        binding.tvScriptStats.text  = statsText(page)
         binding.tvScriptStats.alpha = 1f
 
         binding.tvScriptPrev.text   = prevPage?.name ?: ""

@@ -12,6 +12,9 @@ import com.fontlens.data.FontRepository
 import com.fontlens.databinding.FragmentFontInfoBinding
 import com.fontlens.databinding.ItemInfoRowBinding
 import com.fontlens.utils.FontAxes
+import com.fontlens.utils.FontFeatures
+import com.fontlens.utils.FontFeaturesLoader
+import com.fontlens.ui.glyph.title
 import com.fontlens.utils.FontAxis
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -54,6 +57,12 @@ class FontInfoFragment : Fragment() {
         text(binding.rowChars, R.string.supported_chars, "%,d".format(m.coverage.size))
         text(binding.rowTables, R.string.font_tables, m.tables.joinToString(", "))
 
+        // OpenType features: counts of what the font declares (shown only when something was found).
+        viewLifecycleOwner.lifecycleScope.launch {
+            val feats = FontFeaturesLoader.load(requireContext().applicationContext, font.id, font.uri)
+            if (feats != null) _binding?.let { showFeaturesSection(it.sectionFeatures, feats) }
+        }
+
         // Variable-font details: only for fonts that really have an fvar table; static fonts are unchanged.
         if ("fvar" in m.tables) {
             viewLifecycleOwner.lifecycleScope.launch {
@@ -61,6 +70,42 @@ class FontInfoFragment : Fragment() {
                 _binding?.let { showVariableSection(it.sectionVariable, axes, ::bool, ::text) }
             }
         }
+    }
+
+    private fun showFeaturesSection(section: android.widget.LinearLayout, f: FontFeatures) {
+        val ctx = requireContext()
+        val rows = ArrayList<Pair<String, String>>()
+        if (f.combiningMarks.isNotEmpty()) rows.add(getString(R.string.feat_combining_marks) to f.combiningMarks.size.toString())
+        if (f.unencodedGlyphs > 0) rows.add(getString(R.string.feat_unencoded) to f.unencodedGlyphs.toString())
+        for ((cat, r) in f.categories) {
+            val detail = r.tagCounts.entries.take(10).joinToString(", ") { "${it.key} ${it.value}" } +
+                if (r.tagCounts.size > 10) ", …" else ""
+            rows.add(cat.title(ctx) to "${r.total} · $detail")
+        }
+        if (f.gsubTags.isNotEmpty()) rows.add(getString(R.string.feat_substitution_tags) to f.gsubTags.joinToString(", "))
+        if (f.gposTags.isNotEmpty()) rows.add(getString(R.string.feat_positioning_tags) to f.gposTags.joinToString(", "))
+        if (rows.isEmpty()) return
+
+        val inflater = LayoutInflater.from(ctx)
+        val dp = resources.displayMetrics.density
+        val p = com.fontlens.utils.ThemeManager.activePalette
+        section.removeAllViews()
+        section.addView(android.widget.TextView(ctx).apply {
+            setText(R.string.feat_section)
+            setTextColor(p.accent); textSize = 11f; letterSpacing = 0.12f
+            setPadding((16 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (6 * dp).toInt())
+        })
+        section.addView(View(ctx).apply {
+            setBackgroundColor(p.divider)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, (1 * dp).toInt()).apply { marginStart = (16 * dp).toInt() }
+        })
+        rows.forEach { (k, v) ->
+            val r = ItemInfoRowBinding.inflate(inflater, section, false)
+            r.tvInfoKey.text = k
+            r.tvInfoValue.text = v
+            section.addView(r.root)
+        }
+        section.visibility = View.VISIBLE
     }
 
     private fun showVariableSection(

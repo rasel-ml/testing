@@ -12,7 +12,10 @@ object SyntheticFont {
         ranges: List<IntRange> = listOf(0x41..0x5A),       // A–Z
         weight: Int = 400,
         /** Optional variation axes: (tag, min, default, max, axis name). Adds an `fvar` table + name records 256+. */
-        axes: List<VarAxis> = emptyList()
+        axes: List<VarAxis> = emptyList(),
+        /** Optional raw GSUB table. */
+        gsub: ByteArray? = null,
+        glyphCount: Int? = null
     ): ByteArray {
         val names = linkedMapOf(1 to family, 2 to subfamily, 4 to "$family $subfamily")
         axes.forEachIndexed { i, a -> if (a.name.isNotEmpty()) names[256 + i] = a.name }
@@ -20,10 +23,11 @@ object SyntheticFont {
             "OS/2" to os2(weight),
             "cmap" to cmap(ranges),
             "head" to head(),
-            "maxp" to maxp(ranges.sumOf { it.count() } + 1),
+            "maxp" to maxp(glyphCount ?: (ranges.sumOf { it.count() } + 1)),
             "name" to name(names)
         )
         if (axes.isNotEmpty()) tables["fvar"] = fvar(axes)
+        if (gsub != null) tables["GSUB"] = gsub
         val out = ByteArrayOutputStream()
         val d = DataOutputStream(out)
         d.writeInt(0x00010000)
@@ -106,7 +110,7 @@ object SyntheticFont {
         return bytes { writeShort(0); writeShort(1); writeShort(3); writeShort(1); writeInt(12); write(sub) }
     }
 
-    private fun bytes(block: DataOutputStream.() -> Unit): ByteArray {
+    fun bytes(block: DataOutputStream.() -> Unit): ByteArray {
         val o = ByteArrayOutputStream(); DataOutputStream(o).block(); return o.toByteArray()
     }
 }

@@ -50,7 +50,7 @@ object FontParser {
     private const val SIG_TTCF = 0x74746366   // 'ttcf'
     private const val MAX_TABLE_BYTES = 96 shl 20
 
-    private data class Table(val offset: Long, val length: Int)
+    internal data class Table(val offset: Long, val length: Int)
 
     private val macRoman: Charset = try { Charset.forName("x-MacRoman") } catch (_: Exception) { Charsets.ISO_8859_1 }
 
@@ -68,7 +68,7 @@ object FontParser {
     }
 
     /** Reads the sfnt table directory (first font of a TTC). Null when the header is not a usable sfnt. */
-    private fun readDirectory(src: FontSource): LinkedHashMap<String, Table>? {
+    internal fun readDirectory(src: FontSource): LinkedHashMap<String, Table>? {
         val head12 = src.read(0, 12) ?: return null
         var dirBase = 0L
         var sig = u32(head12, 0)
