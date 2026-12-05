@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
         setTheme(ThemeManager.themeResId(FontRepository.settings))
         ThemeManager.applyTheme(this)          // palette must be ready before any fragment binds
         super.onCreate(savedInstanceState)
+        com.fontlens.ui.Marquee.installForTitles(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

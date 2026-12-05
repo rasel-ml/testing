@@ -24,6 +24,27 @@ class GlyphAdapter(
     private var showAll: Boolean = false
 ) : ListAdapter<Int, GlyphAdapter.VH>(DIFF) {
 
+    private var circleTypeface: Typeface? = null
+    private var circleOk = true
+
+    /**
+     * Combining marks have zero advance. Alone in a wrap_content TextView they get width 0, are drawn left of the origin
+     * and the TextView clips them away, so they look empty (or sit oddly low/high). Like the Unicode charts, show them on
+     * a dotted circle (or a no-break space when the font has no circle); copying still copies the bare character.
+     */
+    private fun displayText(cp: Int, ch: String): String {
+        when (Character.getType(cp).toByte()) {
+            Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.COMBINING_SPACING_MARK -> {
+                if (circleTypeface !== typeface) {
+                    circleTypeface = typeface
+                    circleOk = android.graphics.Paint().apply { typeface = this@GlyphAdapter.typeface ?: Typeface.DEFAULT }.hasGlyph("\u25CC")
+                }
+                return (if (circleOk) "\u25CC" else "\u00A0") + ch
+            }
+        }
+        return ch
+    }
+
     private var cellDrawables: Array<android.graphics.drawable.Drawable.ConstantState?>? = null
     private var drawablesForAccent = 0
 
@@ -77,7 +98,7 @@ class GlyphAdapter(
         val present = coverage.contains(cp)
         val hex = "U+%04X".format(cp)
 
-        b.tvGlyph.text = ch
+        b.tvGlyph.text = displayText(cp, ch)
         b.tvGlyph.typeface = typeface ?: Typeface.DEFAULT
         b.tvCodepoint.text = hex
 

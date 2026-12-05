@@ -51,7 +51,7 @@
             <!-- Search EditText with right padding to make room for toggle btn -->
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/et_search"
-                android:layout_width="160dp"
+                android:layout_width="112dp"
                 android:layout_height="34dp"
                 android:background="@drawable/bg_search_small"
                 android:hint="Search…"

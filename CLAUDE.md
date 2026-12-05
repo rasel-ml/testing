@@ -71,3 +71,8 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 - Suggestion dropdown shows 5 rows (44dp each) and scrolls; no-match state shows `ic_sad_face` (not clickable) in the Library empty view.
 - Search: `utils/SearchQuery.kt` (pure, tested in `SearchQueryTest`). Commands joined by `&&` (AND): `sc:` script (meta.scriptCodes = threshold at parse time), `la:` language (name/ISO; script passes + all `requiredChars` present), `ty:` subfamily (word-based, so `ty:Bold` ≠ SemiBold), `:var:` (real `fvar` table), `:ttf:`/`:otf:` (glyf vs CFF/CFF2 tables), `:ttc:` (file extension; meta stores only the first font). Unfinished/unknown commands are ignored. `FontFilter` adapts FontItem → `FontFacts`. Autocomplete: `ListPopupWindow` under the search box, values from fonts on the current screen, replaces only the command being typed.
 - Not compiled: all UI above (run `./gradlew assembleDebug testDebugUnitTest lint`).
+
+## Glyph screen / titles round
+- Glyph grid: combining marks (Mn/Me/Mc) are shown on a dotted circle U+25CC (NBSP if the font has no circle) in `GlyphAdapter.displayText`. Cause of "empty/too low/too high" cells: marks have zero advance, so a wrap_content TextView had width 0 and clipped them. Non-mark glyphs are untouched (no forced alignment). Tap copies the bare character, long-press copies "U+XXXX".
+- Search box in the glyph toolbar is 112dp (hint + Aa/UN toggle).
+- `Marquee.installForTitles(activity)` (called in both activities) gives every toolbar title and `tv_title` the marquee via FragmentLifecycleCallbacks.

@@ -20,6 +20,7 @@ class FontPreviewActivity : AppCompatActivity() {
         setTheme(ThemeManager.themeResId(FontRepository.settings))
         ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
+        com.fontlens.ui.Marquee.installForTitles(this)
         setContentView(R.layout.activity_font_preview)
 
         val uri = intent?.data
