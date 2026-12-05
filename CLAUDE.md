@@ -53,3 +53,10 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 - `FontFeaturesLoader` loads on demand (LRU 16), no cache-file change.
 - Info: `section_features` rows; Glyph: chip row `category_bar` (Unicode | Combining | Ligatures | Conjuncts | Alternate Forms | Swashes | Small Caps | Contextual Alternates | Other Forms; only those the font has). **Unicode** keeps the original script-by-script pages untouched; other categories show `FeatureCell`s in `FeatureAdapter` (input drawn with `fontFeatureSettings="tag=n"`, subtitle = inputs joined by " + "), no pagination. Contextual alternates with only rule-based substitutions show a dimmed chip + explanatory toast.
 - Tests: `OpenTypeFeaturesTest` (synthetic GSUB incl. conjunct closure). UI code not compiled yet.
+
+## Empty glyph detection (Glyph Map + Info)
+- `utils/EmptyGlyphs.kt` (pure JVM, Kotlin-1.9 safe) is called from `OpenTypeFeatures.parseUnsafe` and exposed as `FontFeatures.empty` (`EmptyGlyphInfo(count, codepoints)`). One result feeds both the Info row "Empty glyph" and the Glyph Map filter, so they always agree.
+- Emptiness = no outline data: TrueType `loca` length 0 or header-only (≤14 B, 0 contours; composites are non-empty); CFF/CFF2 charstring with no path operator, subr call, hintmask or seac. gid 0 (.notdef) is never counted. Counts all glyphs, mapped or not; `codepoints` = mapped characters only.
+- Never "empty": whitespace/format/default-ignorable characters (`isIntentionallyBlank`: Zs/Zl/Zp/Cc/Cf, U+2800, ignorable ranges) and glyphs GSUB single/alternate-substitutes from them (e.g. `space.tf`). COLR base glyphs count as drawn. Fonts with CBDT/CBLC/sbix/EBDT/EBLC/SVG report 0 (bitmap/colour glyphs can't be judged from outlines).
+- Setting `AppSettings.glyphShowEmpty` (default off; Settings section "GLYPH MAP"). `GlyphUiHelper.setup` loads features first and builds adapter/pages/badge from `coverage.without(empty.codepoints)`; falls back to full coverage if parsing fails.
+- Tests: `EmptyGlyphsTest` (synthetic glyf/loca via `SyntheticFont.build(extraTables=…)`). Not compiled: UI changes (run `./gradlew assembleDebug testDebugUnitTest lint`).

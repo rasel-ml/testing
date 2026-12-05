@@ -25,6 +25,8 @@ data class AppSettings(
     /** Index in langOrder where hidden languages start. -1 = nothing hidden. */
     val dividerPosition: Int = -1,
     val glyphShowAll: Boolean = false,
+    /** Show glyphs that have no outline (blank). Whitespace and formatting characters are never treated as empty. */
+    val glyphShowEmpty: Boolean = false,
     val folderRecursive: Boolean = true,
     val colorTheme: ColorTheme = ColorTheme.GREEN,
     val themeMode: ThemeMode = ThemeMode.DAY,

@@ -15,7 +15,8 @@ object SyntheticFont {
         axes: List<VarAxis> = emptyList(),
         /** Optional raw GSUB table. */
         gsub: ByteArray? = null,
-        glyphCount: Int? = null
+        glyphCount: Int? = null,
+        extraTables: Map<String, ByteArray> = emptyMap()
     ): ByteArray {
         val names = linkedMapOf(1 to family, 2 to subfamily, 4 to "$family $subfamily")
         axes.forEachIndexed { i, a -> if (a.name.isNotEmpty()) names[256 + i] = a.name }
@@ -28,6 +29,7 @@ object SyntheticFont {
         )
         if (axes.isNotEmpty()) tables["fvar"] = fvar(axes)
         if (gsub != null) tables["GSUB"] = gsub
+        tables.putAll(extraTables)
         val out = ByteArrayOutputStream()
         val d = DataOutputStream(out)
         d.writeInt(0x00010000)

@@ -67,6 +67,24 @@ class CharCoverage(val ranges: IntArray = IntArray(0)) {
         return out
     }
 
+    /** A copy without the code points in [excluded]. */
+    fun without(excluded: Set<Int>): CharCoverage {
+        if (excluded.isEmpty()) return this
+        val b = Builder()
+        var i = 0
+        while (i < ranges.size) {
+            val last = ranges[i + 1]
+            var start = -1
+            for (c in ranges[i]..last) {
+                if (c in excluded) { if (start >= 0) { b.add(start, c - 1); start = -1 } }
+                else if (start < 0) start = c
+            }
+            if (start >= 0) b.add(start, last)
+            i += 2
+        }
+        return b.build()
+    }
+
     /** All covered codepoints ascending (can be large; avoid in hot paths). */
     fun toList(): List<Int> = codepointsIn(0..0x10FFFF)
 

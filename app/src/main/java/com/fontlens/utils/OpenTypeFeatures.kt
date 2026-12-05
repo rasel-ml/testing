@@ -54,7 +54,9 @@ class FontFeatures(
     val categories: Map<FeatureCategory, FeatureCategoryResult>,
     val combiningMarks: List<Int>,
     /** Glyphs that no character maps to (alternates, ligature pieces, components). */
-    val unencodedGlyphs: Int
+    val unencodedGlyphs: Int,
+    /** Glyphs without any outline, excluding whitespace and formatting characters (see [EmptyGlyphs]). */
+    val empty: EmptyGlyphInfo = EmptyGlyphInfo(0, emptySet())
 ) {
     val isEmpty get() = gsubTags.isEmpty() && gposTags.isEmpty() && combiningMarks.isEmpty()
 }
@@ -69,12 +71,12 @@ object OpenTypeFeatures {
     private const val MAX_ALTERNATES = 8
     private const val ALT_NONE = 1
 
-    private fun u16(b: ByteArray, o: Int): Int =
+    internal fun u16(b: ByteArray, o: Int): Int =
         if (o < 0 || o + 2 > b.size) throw IndexOutOfBoundsException() else ((b[o].toInt() and 0xFF) shl 8) or (b[o + 1].toInt() and 0xFF)
 
     private fun s16(b: ByteArray, o: Int): Int = u16(b, o).toShort().toInt()
 
-    private fun u32(b: ByteArray, o: Int): Long =
+    internal fun u32(b: ByteArray, o: Int): Long =
         if (o < 0 || o + 4 > b.size) throw IndexOutOfBoundsException()
         else ((u16(b, o).toLong() shl 16) or u16(b, o + 2).toLong())
 
@@ -101,16 +103,17 @@ object OpenTypeFeatures {
         val gposTags = gpos?.let { featureTags(it) } ?: emptyList()
         val categories = if (gsub != null) readCategories(gsub, cmap.glyphToCp) else emptyMap()
 
-        return FontFeatures(gsubTags.distinct().sorted(), gposTags.distinct().sorted(), categories, marks, unencoded)
+        val empty = try { EmptyGlyphs.analyse(src, tables, cmap, gsub, numGlyphs) } catch (_: Exception) { EmptyGlyphInfo(0, emptySet()) }
+        return FontFeatures(gsubTags.distinct().sorted(), gposTags.distinct().sorted(), categories, marks, unencoded, empty)
     }
 
     // ── cmap ────────────────────────────────────────────────────────────────
 
-    private class Cmap(val glyphToCp: Map<Int, Int>, val codepoints: IntArray, val mappedGlyphs: Int)
+    internal class Cmap(val glyphToCp: Map<Int, Int>, val codepoints: IntArray, val mappedGlyphs: Int, val cpToGid: Map<Int, Int> = emptyMap())
 
     private fun isPrivateUse(cp: Int) = cp in 0xE000..0xF8FF || cp >= 0xF0000
 
-    private fun readCmap(t: ByteArray): Cmap {
+    internal fun readCmap(t: ByteArray): Cmap {
         val cpToGid = java.util.TreeMap<Int, Int>()
         val n = u16(t, 2)
         for (i in 0 until n) {
@@ -131,7 +134,7 @@ object OpenTypeFeatures {
             val prev = glyphToCp[gid]
             if (prev == null || (isPrivateUse(prev) && !isPrivateUse(cp))) glyphToCp[gid] = cp
         }
-        return Cmap(glyphToCp, cpToGid.keys.toIntArray(), glyphToCp.size)
+        return Cmap(glyphToCp, cpToGid.keys.toIntArray(), glyphToCp.size, cpToGid)
     }
 
     private fun readFormat4(t: ByteArray, base: Int, out: MutableMap<Int, Int>) {
@@ -207,12 +210,12 @@ object OpenTypeFeatures {
     }
 
     /** What one lookup declares: how many substitutions/rules, and the ones we can show as characters. */
-    private class LookupInfo(val count: Int, val rules: Int, val subs: List<Sub>)
+    internal class LookupInfo(val count: Int, val rules: Int, val subs: List<Sub>)
 
     /** [inputs] are glyph ids; [alt] is 1-based; [altCount] how many alternates the input has. */
-    private class Sub(val inputs: IntArray, val output: Int, val alt: Int, val altCount: Int)
+    internal class Sub(val inputs: IntArray, val output: Int, val alt: Int, val altCount: Int)
 
-    private fun readLookup(t: ByteArray, ll: Int, index: Int): LookupInfo {
+    internal fun readLookup(t: ByteArray, ll: Int, index: Int): LookupInfo {
         val lookup = ll + u16(t, ll + 2 + 2 * index)
         val type = u16(t, lookup)
         val subCount = u16(t, lookup + 4)

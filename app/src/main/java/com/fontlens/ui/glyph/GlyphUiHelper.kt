@@ -35,6 +35,8 @@ class GlyphUiHelper(
     private var lastNavDir     = 0         // +1 forward, -1 backward, 0 initial
 
     private lateinit var adapter: GlyphAdapter
+    /** Coverage actually shown (empty glyphs removed unless the setting is on). */
+    private var coverage = font.meta.coverage
     private lateinit var featureAdapter: FeatureAdapter
     private var columns        = 3
     private var featureColumns = 3
@@ -102,8 +104,17 @@ class GlyphUiHelper(
 
         binding.tvScriptName.text = ctx.getString(R.string.glyph_loading)
         scope.launch {
+            if (!FontRepository.settings.glyphShowEmpty) {
+                val feats = FontFeaturesLoader.load(ctx.applicationContext, font.id, font.uri)
+                if (feats != null && feats.empty.codepoints.isNotEmpty()) {
+                    coverage = font.meta.coverage.without(feats.empty.codepoints)
+                    adapter = GlyphAdapter(tf, coverage, showAll)
+                    binding.rvGlyphs.adapter = adapter
+                    binding.tvGlyphCount.text = coverage.size.toString()
+                }
+            }
             val pages = withContext(Dispatchers.Default) {
-                GlyphScriptDefs.buildPages(font.meta.coverage, showAll)
+                GlyphScriptDefs.buildPages(coverage, showAll)
                     .sortedByDescending { it.presentCount.toDouble() / it.blockSize.coerceAtLeast(1) }
             }
             allPages = pages

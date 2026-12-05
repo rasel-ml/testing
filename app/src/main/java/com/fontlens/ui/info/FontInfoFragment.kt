@@ -60,7 +60,11 @@ class FontInfoFragment : Fragment() {
         // OpenType features: counts of what the font declares (shown only when something was found).
         viewLifecycleOwner.lifecycleScope.launch {
             val feats = FontFeaturesLoader.load(requireContext().applicationContext, font.id, font.uri)
-            if (feats != null) _binding?.let { showFeaturesSection(it.sectionFeatures, feats) }
+            if (feats != null) _binding?.let {
+                showFeaturesSection(it.sectionFeatures, feats)
+                text(it.rowEmptyGlyphs, R.string.empty_glyphs, "%,d".format(feats.empty.count))
+                it.rowEmptyGlyphs.root.visibility = View.VISIBLE
+            }
         }
 
         // Variable-font details: only for fonts that really have an fvar table; static fonts are unchanged.

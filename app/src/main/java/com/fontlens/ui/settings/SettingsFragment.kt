@@ -138,6 +138,8 @@ class SettingsFragment : Fragment() {
     private fun renderSwitches(s: AppSettings) {
         binding.switchGlyphAll.isChecked = s.glyphShowAll
         binding.switchGlyphAll.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowAll = on) } }
+        binding.switchGlyphEmpty.isChecked = s.glyphShowEmpty
+        binding.switchGlyphEmpty.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowEmpty = on) } }
 
         binding.switchPreferMeta.isChecked = s.preferMetaSample
         updateBuiltinDesc(s.preferMetaSample)

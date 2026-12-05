@@ -17,6 +17,8 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="pref_glyph_show_all">Show All Unicode Glyphs</string>
+    <string name="pref_glyph_show_empty">Show empty glyphs</string>
+    <string name="pref_glyph_show_empty_summary">When off, hides glyphs that have no outline. Spaces and formatting characters are never treated as empty</string>
     <string name="pref_glyph_show_all_summary">When off, shows only glyphs supported by the font</string>
     <string name="delete">Delete</string>
     <string name="non_destructive_note">* Do not edit if you dont have proper rights.</string>
@@ -30,6 +32,7 @@
     <string name="extended_support">Extended Support</string>
     <string name="monospaced">Monospaced</string>
     <string name="num_glyphs">Glyphs</string>
+    <string name="empty_glyphs">Empty glyph</string>
     <string name="weight_class">Weight Class</string>
     <string name="units_per_em">Units per Em</string>
     <string name="italic_angle">Italic Angle</string>
@@ -85,7 +88,7 @@
 
     <!-- Settings -->
     <string name="settings_appearance">APPEARANCE</string>
-    <string name="settings_display">DISPLAY</string>
+    <string name="settings_display">GLYPH MAP</string>
     <string name="settings_sample_text">SAMPLE TEXT</string>
     <string name="settings_language_detection">LANGUAGE DETECTION</string>
     <string name="settings_folder_scanning">FOLDER SCANNING</string>
