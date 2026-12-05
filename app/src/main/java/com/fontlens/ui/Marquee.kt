@@ -4,26 +4,17 @@ import android.text.TextUtils
 import android.widget.TextView
 
 /**
- * Long single-line texts: truncated with "…" normally, but scrolled slowly right-to-left when the system font size is
- * "Large" or bigger (font scale >= 1.15). The platform marquee only moves when the text really overflows, waits briefly
- * before it starts and again before it restarts, so text that fits stays still.
+ * Long single-line names scroll slowly right-to-left instead of ending in "…". The platform marquee only moves when
+ * the text really overflows its width, waits briefly before it starts and again before each restart, so text that fits
+ * stays still. Needs a bounded width (0dp/weight or match_parent) to know when it overflows.
  */
 object Marquee {
-    private const val LARGE_FONT_SCALE = 1.15f
-
-    fun isLargeText(tv: TextView) = tv.resources.configuration.fontScale >= LARGE_FONT_SCALE
-
     fun apply(tv: TextView) {
         tv.isSingleLine = true
-        if (isLargeText(tv)) {
-            tv.ellipsize = TextUtils.TruncateAt.MARQUEE
-            tv.marqueeRepeatLimit = -1
-            tv.isHorizontalFadingEdgeEnabled = true
-            tv.isSelected = true            // marquee runs only on a selected view
-        } else {
-            tv.ellipsize = TextUtils.TruncateAt.END
-            tv.isHorizontalFadingEdgeEnabled = false
-            tv.isSelected = false
-        }
+        tv.ellipsize = TextUtils.TruncateAt.MARQUEE
+        tv.marqueeRepeatLimit = -1
+        tv.isHorizontalFadingEdgeEnabled = true
+        tv.isSelected = false
+        tv.isSelected = true            // the marquee runs only on a selected/focused view; toggling restarts it after a rebind
     }
 }

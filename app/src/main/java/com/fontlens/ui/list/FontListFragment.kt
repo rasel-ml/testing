@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListPopupWindow
@@ -115,6 +114,7 @@ class FontListFragment : Fragment() {
                         if (!favoritesMode) binding.fabAdd.visibility = if (s.loaded && s.total == 0) View.GONE else View.VISIBLE
                         binding.layoutEmpty.visibility = if (empty) View.VISIBLE else View.GONE
                         binding.rvFonts.visibility = if (empty) View.GONE else View.VISIBLE
+                        renderEmptyIcon(vm.query.value.isNotBlank())
                         binding.tvEmpty.text = when {
                             vm.query.value.isNotBlank() -> getString(R.string.no_results)
                             favoritesMode -> getString(R.string.no_favorites)
@@ -178,6 +178,27 @@ class FontListFragment : Fragment() {
             vm.clearSelection()
         }
         binding.btnSelDelete.setOnClickListener { confirmDeleteSelection() }
+    }
+
+    /** Nothing matches the search/filter: a sad face that does nothing instead of the "+" (Library) or the sad star. */
+    private fun renderEmptyIcon(noMatches: Boolean) {
+        val icon = binding.ivEmptyIcon
+        when {
+            noMatches -> {
+                icon.setImageResource(R.drawable.ic_sad_face)
+                icon.isClickable = false; icon.isFocusable = false
+                icon.contentDescription = null
+            }
+            favoritesMode -> {
+                icon.setImageResource(R.drawable.ic_star_sad)
+                icon.isClickable = false; icon.isFocusable = false
+            }
+            else -> {
+                icon.setImageResource(R.drawable.ic_add_circle)
+                icon.isClickable = true; icon.isFocusable = true
+                icon.contentDescription = getString(R.string.add_fonts)
+            }
+        }
     }
 
     private fun applyThemeButton() {
@@ -286,7 +307,11 @@ class FontListFragment : Fragment() {
     /** Floating popup under the Sort button: "Sort by" (Name/Date/Folder) and "Order" (Ascending/Descending). */
     private fun showSortPopup(anchor: View) {
         val pb = PopupSortBinding.inflate(LayoutInflater.from(requireContext()))
-        val popup = PopupWindow(pb.root, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        val density = resources.displayMetrics.density
+        val screenW = resources.displayMetrics.widthPixels
+        val margin = (16 * density).toInt()
+        val width = minOf((280 * density).toInt(), screenW - 2 * margin)
+        val popup = PopupWindow(pb.root, width, ViewGroup.LayoutParams.WRAP_CONTENT, true)
         popup.isOutsideTouchable = true
         popup.elevation = 12f * resources.displayMetrics.density
 
@@ -322,7 +347,12 @@ class FontListFragment : Fragment() {
             popup.dismiss()
         }
         popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        popup.showAsDropDown(anchor, 0, 0, Gravity.END)
+        // Right edge under the Sort button, but never closer than 16dp to either side of the screen
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val right = minOf(loc[0] + anchor.width, screenW - margin)
+        val left = maxOf(right - width, margin)
+        popup.showAsDropDown(anchor, left - loc[0], 0)
     }
 
     // ── search box: autocomplete for filter commands ─────────────────────────
@@ -368,7 +398,8 @@ class FontListFragment : Fragment() {
             }
             popup.setAdapter(ArrayAdapter(requireContext(), R.layout.item_suggestion, items))
             popup.width = binding.searchLayout.width
-            popup.height = ListPopupWindow.WRAP_CONTENT
+            // Five rows are visible; with more suggestions the list scrolls
+            popup.height = (minOf(items.size, MAX_VISIBLE_SUGGESTIONS) * 44 * resources.displayMetrics.density).toInt()
             popup.show()
             popup.listView?.divider = null
         }
@@ -423,5 +454,8 @@ class FontListFragment : Fragment() {
         super.onDestroyView()
     }
 
-    companion object { const val ARG_FAVORITES = "favorites" }
+    companion object {
+        const val ARG_FAVORITES = "favorites"
+        private const val MAX_VISIBLE_SUGGESTIONS = 5
+    }
 }

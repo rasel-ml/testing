@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         for (uri in folders) {
             val row = ItemDrawerFolderBinding.inflate(inflater, container, false)
             row.tvFolderPath.text = FolderScanner.folderLabel(uri)
+            com.fontlens.ui.Marquee.apply(row.tvFolderPath)
             row.btnReload.setOnClickListener {
                 closeDrawer()
                 FolderScanner.scanFolder(this, uri, reparseAll = true)

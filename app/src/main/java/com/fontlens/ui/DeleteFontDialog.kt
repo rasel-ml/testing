@@ -19,7 +19,7 @@ object DeleteFontDialog {
         val name = font.meta.family.ifEmpty { font.displayName }
         // [context] is an Activity (already themed), so ?attr/ references in the layout resolve.
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_delete_font, null)
-        view.findViewById<TextView>(R.id.tv_delete_font_name).text = name
+        view.findViewById<TextView>(R.id.tv_delete_font_name).also { it.text = name; Marquee.apply(it) }
         view.findViewById<TextView>(R.id.tv_delete_message).text = context.getString(R.string.delete_dialog_message)
 
         val dialog = AlertDialog.Builder(context).setView(view).create()

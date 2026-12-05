@@ -161,6 +161,7 @@ class PreviewFragment : Fragment() {
         font = f
         val p = ThemeManager.activePalette
         binding.tvFontName.text = f.meta.family.ifEmpty { f.displayName }
+        com.fontlens.ui.Marquee.apply(binding.tvFontName)
 
         binding.etPreview.setText(requireArguments().getString("initialSampleText").orEmpty()
             .ifEmpty { FontRepository.getSampleText(f) })
