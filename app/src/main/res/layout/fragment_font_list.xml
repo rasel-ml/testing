@@ -276,12 +276,11 @@
             android:progressTint="?attr/accentColor" />
     </LinearLayout>
 
-    <!-- Scroll to top: sits right above the "+" button (moved to the corner on Favorites, which has no "+") -->
+    <!-- Scroll to top: centred exactly above the "+" button (which stays in the layout, invisible, on Favorites) -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_top"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
         android:layout_marginBottom="12dp"
         android:backgroundTint="?attr/bgElevated"
         android:contentDescription="@string/cd_scroll_to_top"
@@ -291,7 +290,8 @@
         app:tint="?attr/accentColor"
         app:elevation="4dp"
         app:layout_constraintBottom_toTopOf="@id/fab_add"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="@id/fab_add"
+        app:layout_constraintStart_toStartOf="@id/fab_add" />
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_add"

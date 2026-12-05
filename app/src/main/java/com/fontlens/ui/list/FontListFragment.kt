@@ -13,7 +13,6 @@ import android.widget.PopupWindow
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.os.bundleOf
 import androidx.core.widget.ImageViewCompat
 import android.content.res.ColorStateList
@@ -142,16 +141,10 @@ class FontListFragment : Fragment() {
     private fun setupChrome() {
         binding.tvTitle.setText(if (favoritesMode) R.string.favorites else R.string.library)
         if (favoritesMode) {
-            binding.fabAdd.visibility = View.GONE
+            binding.fabAdd.visibility = View.INVISIBLE      // keeps the scroll-to-top button's anchor in place
             binding.btnHamburger.visibility = View.GONE
             binding.ivEmptyIcon.setImageResource(R.drawable.ic_star_sad)
             binding.ivEmptyIcon.isClickable = false
-            // No "+" here: the scroll-to-top button takes the corner
-            val lp = binding.fabTop.layoutParams as ConstraintLayout.LayoutParams
-            lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
-            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-            lp.bottomMargin = (16 * resources.displayMetrics.density).toInt()
-            binding.fabTop.layoutParams = lp
         } else {
             binding.btnHamburger.setOnClickListener { (activity as? MainActivity)?.openDrawer() }
             binding.fabAdd.setOnClickListener { pickFolder.launch(null) }
@@ -309,7 +302,7 @@ class FontListFragment : Fragment() {
         val pb = PopupSortBinding.inflate(LayoutInflater.from(requireContext()))
         val density = resources.displayMetrics.density
         val screenW = resources.displayMetrics.widthPixels
-        val margin = (16 * density).toInt()
+        val margin = (4 * density).toInt()
         val width = minOf((280 * density).toInt(), screenW - 2 * margin)
         val popup = PopupWindow(pb.root, width, ViewGroup.LayoutParams.WRAP_CONTENT, true)
         popup.isOutsideTouchable = true
@@ -347,7 +340,7 @@ class FontListFragment : Fragment() {
             popup.dismiss()
         }
         popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        // Right edge under the Sort button, but never closer than 16dp to either side of the screen
+        // Right edge under the Sort button, but never closer than 4dp to either side of the screen
         val loc = IntArray(2)
         anchor.getLocationOnScreen(loc)
         val right = minOf(loc[0] + anchor.width, screenW - margin)
