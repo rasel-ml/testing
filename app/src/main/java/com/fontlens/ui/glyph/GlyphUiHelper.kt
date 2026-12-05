@@ -104,13 +104,19 @@ class GlyphUiHelper(
 
         binding.tvScriptName.text = ctx.getString(R.string.glyph_loading)
         scope.launch {
-            if (!FontRepository.settings.glyphShowEmpty) {
+            val st = FontRepository.settings
+            if (!st.glyphShowEmpty || !st.glyphShowWhitespace) {
                 val feats = FontFeaturesLoader.load(ctx.applicationContext, font.id, font.uri)
-                if (feats != null && feats.empty.codepoints.isNotEmpty()) {
-                    coverage = font.meta.coverage.without(feats.empty.codepoints)
-                    adapter = GlyphAdapter(tf, coverage, showAll)
-                    binding.rvGlyphs.adapter = adapter
-                    binding.tvGlyphCount.text = coverage.size.toString()
+                if (feats != null) {
+                    val hidden = HashSet<Int>()
+                    if (!st.glyphShowEmpty) hidden.addAll(feats.empty.codepoints)
+                    if (!st.glyphShowWhitespace) hidden.addAll(feats.empty.whitespaceCodepoints)
+                    if (hidden.isNotEmpty()) {
+                        coverage = font.meta.coverage.without(hidden)
+                        adapter = GlyphAdapter(tf, coverage, showAll)
+                        binding.rvGlyphs.adapter = adapter
+                        binding.tvGlyphCount.text = coverage.size.toString()
+                    }
                 }
             }
             val pages = withContext(Dispatchers.Default) {

@@ -17,6 +17,8 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="pref_glyph_show_all">Show All Unicode Glyphs</string>
+    <string name="pref_glyph_show_whitespace">Show whitespace glyphs</string>
+    <string name="pref_glyph_show_whitespace_summary">When off, hides spaces and invisible formatting characters, even if the font draws something for them</string>
     <string name="pref_glyph_show_empty">Show empty glyphs</string>
     <string name="pref_glyph_show_empty_summary">When off, hides glyphs that have no outline. Spaces and formatting characters are never treated as empty</string>
     <string name="pref_glyph_show_all_summary">When off, shows only glyphs supported by the font</string>
@@ -33,6 +35,7 @@
     <string name="monospaced">Monospaced</string>
     <string name="num_glyphs">Glyphs</string>
     <string name="empty_glyphs">Empty glyph</string>
+    <string name="whitespace_glyphs">Whitespace glyph</string>
     <string name="weight_class">Weight Class</string>
     <string name="units_per_em">Units per Em</string>
     <string name="italic_angle">Italic Angle</string>

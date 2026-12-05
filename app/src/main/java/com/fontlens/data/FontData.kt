@@ -27,6 +27,8 @@ data class AppSettings(
     val glyphShowAll: Boolean = false,
     /** Show glyphs that have no outline (blank). Whitespace and formatting characters are never treated as empty. */
     val glyphShowEmpty: Boolean = false,
+    /** Show whitespace / invisible formatting characters in the glyph map. */
+    val glyphShowWhitespace: Boolean = false,
     val folderRecursive: Boolean = true,
     val colorTheme: ColorTheme = ColorTheme.GREEN,
     val themeMode: ThemeMode = ThemeMode.DAY,

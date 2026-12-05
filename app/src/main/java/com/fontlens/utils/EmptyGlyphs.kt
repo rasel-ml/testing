@@ -1,7 +1,13 @@
 package com.fontlens.utils
 
 /** Glyphs with no outline. [count] covers every glyph (encoded or not); [codepoints] are the characters that map to one. */
-class EmptyGlyphInfo(val count: Int, val codepoints: Set<Int>)
+class EmptyGlyphInfo(
+    val count: Int,
+    val codepoints: Set<Int>,
+    /** Whitespace / formatting glyphs (by character, drawn or not) and their GSUB variants. */
+    val whitespaceCount: Int = 0,
+    val whitespaceCodepoints: Set<Int> = emptySet()
+)
 
 /**
  * Finds glyphs that draw nothing, by looking at the outline data itself: `glyf`/`loca` for TrueType, the charstrings for
@@ -32,18 +38,23 @@ object EmptyGlyphs {
 
     internal fun analyse(src: FontSource, tables: Map<String, FontParser.Table>, cmap: OpenTypeFeatures.Cmap, gsub: ByteArray?, numGlyphs: Int): EmptyGlyphInfo {
         if (numGlyphs <= 1) return NONE
-        // Colour / bitmap fonts draw their glyphs without outlines (emoji!). We cannot tell which, so report nothing.
-        if (listOf("CBDT", "CBLC", "sbix", "EBDT", "EBLC", "SVG ").any { it in tables }) return NONE
+
+        // Whitespace/format glyphs are decided by the character they encode (and GSUB variants of them), outline or not.
+        val intentional = BooleanArray(numGlyphs)
+        val wsCps = HashSet<Int>()
+        for ((cp, gid) in cmap.cpToGid) if (gid in intentional.indices && isIntentionallyBlank(cp)) { intentional[gid] = true; wsCps.add(cp) }
+        if (gsub != null) propagate(gsub, intentional)
+        intentional[0] = false
+        val wsCount = intentional.count { it }
+
+        // Colour / bitmap fonts draw their glyphs without outlines (emoji!). We cannot tell which, so report no empties.
+        if (listOf("CBDT", "CBLC", "sbix", "EBDT", "EBLC", "SVG ").any { it in tables }) return EmptyGlyphInfo(0, emptySet(), wsCount, wsCps)
 
         fun bytes(tag: String) = tables[tag]?.let { src.read(it.offset, it.length) }
-        val blank = outlineBlank(src, tables, ::bytes, numGlyphs) ?: return NONE
+        val blank = outlineBlank(src, tables, ::bytes, numGlyphs) ?: return EmptyGlyphInfo(0, emptySet(), wsCount, wsCps)
 
         // Colour-layer fonts (COLR) put the drawing on other glyphs.
         bytes("COLR")?.let { colored(it).forEach { g -> if (g in blank.indices) blank[g] = false } }
-
-        val intentional = BooleanArray(numGlyphs)
-        for ((cp, gid) in cmap.cpToGid) if (gid in intentional.indices && isIntentionallyBlank(cp)) intentional[gid] = true
-        if (gsub != null) propagate(gsub, intentional)
 
         var count = 0
         for (g in 1 until numGlyphs) if (blank[g] && !intentional[g]) count++      // glyph 0 is .notdef
@@ -51,7 +62,7 @@ object EmptyGlyphs {
         for ((cp, gid) in cmap.cpToGid) {
             if (gid in 1 until numGlyphs && blank[gid] && !intentional[gid] && !isIntentionallyBlank(cp)) cps.add(cp)
         }
-        return EmptyGlyphInfo(count, cps)
+        return EmptyGlyphInfo(count, cps, wsCount, wsCps)
     }
 
     /** Whitespace stays whitespace through single/alternate substitutions (fwid, locl, …). */

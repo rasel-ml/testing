@@ -64,6 +64,8 @@ class FontInfoFragment : Fragment() {
                 showFeaturesSection(it.sectionFeatures, feats)
                 text(it.rowEmptyGlyphs, R.string.empty_glyphs, "%,d".format(feats.empty.count))
                 it.rowEmptyGlyphs.root.visibility = View.VISIBLE
+                text(it.rowWhitespaceGlyphs, R.string.whitespace_glyphs, "%,d".format(feats.empty.whitespaceCount))
+                it.rowWhitespaceGlyphs.root.visibility = View.VISIBLE
             }
         }
 

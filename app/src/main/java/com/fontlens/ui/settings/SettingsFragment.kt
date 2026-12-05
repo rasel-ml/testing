@@ -140,6 +140,8 @@ class SettingsFragment : Fragment() {
         binding.switchGlyphAll.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowAll = on) } }
         binding.switchGlyphEmpty.isChecked = s.glyphShowEmpty
         binding.switchGlyphEmpty.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowEmpty = on) } }
+        binding.switchGlyphWhitespace.isChecked = s.glyphShowWhitespace
+        binding.switchGlyphWhitespace.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowWhitespace = on) } }
 
         binding.switchPreferMeta.isChecked = s.preferMetaSample
         updateBuiltinDesc(s.preferMetaSample)

@@ -39,6 +39,17 @@ class EmptyGlyphsTest {
         assertEquals(3, feats!!.empty.count)
         assertEquals(setOf('b'.code, 'c'.code), feats.empty.codepoints)
         assertFalse(0x20 in feats.empty.codepoints)
+        assertEquals(1, feats.empty.whitespaceCount)
+        assertEquals(setOf(0x20), feats.empty.whitespaceCodepoints)
+    }
+
+    @Test fun drawnWhitespaceStillCountsAsWhitespace() {
+        // space has an outline (gid 1 drawn) -> not empty, but still whitespace
+        val f = font(mapOf(0 to 'e'), 70)
+        val e = OpenTypeFeatures.parse(BytesSource(f))!!.empty
+        assertEquals(1, e.whitespaceCount)
+        assertTrue(0x20 in e.whitespaceCodepoints)
+        assertFalse(0x20 in e.codepoints)
     }
 
     @Test fun fontWithoutOutlineTablesReportsNothing() {
