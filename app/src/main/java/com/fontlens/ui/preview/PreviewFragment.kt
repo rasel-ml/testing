@@ -565,6 +565,7 @@ class PreviewFragment : Fragment() {
     private fun setAxes(list: List<FontAxis>) {
         axes = list
         binding.btnVr.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        updateGroupDivider()
         updateButtonVisibility()
         applyTypeface()
         updateStyleButtons()
@@ -599,6 +600,14 @@ class PreviewFragment : Fragment() {
     private fun updateButtonVisibility() {
         binding.btnBold.visibility = if (boldHidden()) View.GONE else View.VISIBLE
         binding.btnItalic.visibility = if (italicHidden()) View.GONE else View.VISIBLE
+        updateGroupDivider()
+    }
+
+    /** The separator between the style group and the size group only makes sense when the first group has a button. */
+    private fun updateGroupDivider() {
+        val b = _binding ?: return
+        val any = b.btnVr.visibility == View.VISIBLE || b.btnBold.visibility == View.VISIBLE || b.btnItalic.visibility == View.VISIBLE
+        b.dividerGroup.visibility = if (any) View.VISIBLE else View.GONE
     }
 
     private fun applyTypeface() {

@@ -248,8 +248,8 @@
 
             <ImageView
                 android:id="@+id/btn_vr"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="4dp"
                 android:padding="8dp"
                 android:src="@drawable/ic_variable"
@@ -263,8 +263,8 @@
 
             <TextView
                 android:id="@+id/btn_bold"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="4dp"
                 android:gravity="center"
                 android:text="B"
@@ -277,8 +277,8 @@
 
             <TextView
                 android:id="@+id/btn_italic"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginEnd="4dp"
                 android:gravity="center"
                 android:text="I"
@@ -290,10 +290,19 @@
                 android:clickable="true"
                 android:focusable="true" />
 
+            <!-- Group separator: [VR · Bold · Italic] | [size − slider +] -->
+            <View
+                android:id="@+id/divider_group"
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:background="?attr/dividerColor" />
+
             <TextView
                 android:id="@+id/btn_size_minus"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:gravity="center"
                 android:contentDescription="@string/cd_decrease_size"
                 android:text="−"
@@ -317,8 +326,8 @@
 
             <TextView
                 android:id="@+id/btn_size_plus"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:gravity="center"
                 android:contentDescription="@string/cd_increase_size"
                 android:text="+"

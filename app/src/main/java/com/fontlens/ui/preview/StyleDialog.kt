@@ -9,7 +9,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.GridLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -129,6 +128,33 @@ object StyleDialog {
         dialog.show()
     }
 
+    /** Fixed-size cells wrapped into rows by available width; the block of cells is centred horizontally. */
+    private class ChipGrid(ctx: Context, private val cell: Int) : ViewGroup(ctx) {
+        private var cols = 1
+
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val avail = View.MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+            cols = (avail / cell).coerceAtLeast(1)
+            val n = childCount
+            val cellSpec = View.MeasureSpec.makeMeasureSpec(cell, View.MeasureSpec.EXACTLY)
+            for (i in 0 until n) getChildAt(i).measure(cellSpec, cellSpec)
+            val rows = (n + cols - 1) / cols
+            val wanted = minOf(cols, n).coerceAtLeast(1) * cell + paddingLeft + paddingRight
+            setMeasuredDimension(resolveSize(wanted, widthSpec), rows * cell + paddingTop + paddingBottom)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val n = childCount
+            val used = minOf(cols, n) * cell
+            val left = paddingLeft + ((r - l) - paddingLeft - paddingRight - used) / 2
+            for (i in 0 until n) {
+                val x = left + (i % cols) * cell
+                val y = paddingTop + (i / cols) * cell
+                getChildAt(i).layout(x, y, x + cell, y + cell)
+            }
+        }
+    }
+
     // ── gradient tab ────────────────────────────────────────────────────────
 
     private class GradientPane(val ctx: Context, initial: GradientSpec?) {
@@ -139,15 +165,8 @@ object StyleDialog {
         private val colors = mutableListOf<Int>()         // chip colours (palette + custom ones)
         private val selected = mutableListOf<Int>()       // selection order = gradient order
         private var type = initial?.type ?: GradientType.LINEAR
-        /** Column count follows the width the dialog really offers, so chips never clip or leave a blank strip. */
-        private val grid = object : GridLayout(ctx) {
-            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-                val avail = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
-                val cols = (avail / px(50)).coerceAtLeast(1)
-                if (columnCount != cols) columnCount = cols
-                super.onMeasure(widthSpec, heightSpec)
-            }
-        }
+        /** Chips flow into as many columns as fit the width the dialog really offers, centred, never clipped. */
+        private val grid = ChipGrid(ctx, (50 * ctx.resources.displayMetrics.density).toInt())
         private val strip = View(ctx)
         private val typeViews = mutableMapOf<GradientType, TextView>()
 
@@ -158,7 +177,7 @@ object StyleDialog {
             initial?.colors?.forEach { c -> if (c !in colors) colors.add(0, c); selected += c }
             view.addView(TextView(ctx).apply { setText(R.string.gradient_hint); textSize = 12f; setTextColor(p.textMuted) })
             view.addView(strip, LinearLayout.LayoutParams(-1, px(36)).apply { topMargin = px(8); bottomMargin = px(8) })
-            view.addView(grid, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            view.addView(grid, LinearLayout.LayoutParams(-1, -2))
             view.addView(HorizontalScrollView(ctx).apply {
                 isHorizontalScrollBarEnabled = false
                 addView(LinearLayout(ctx).apply {
@@ -183,7 +202,6 @@ object StyleDialog {
 
         private fun chip(color: Int?, on: Boolean): View = FrameLayout(ctx).apply {
             val size = px(38)
-            layoutParams = GridLayout.LayoutParams().apply { width = size + px(8); height = size + px(8); setMargins(px(2), px(2), px(2), px(2)) }
             val dot = TextView(ctx).apply {
                 gravity = Gravity.CENTER; textSize = 16f
                 background = GradientDrawable().apply {
