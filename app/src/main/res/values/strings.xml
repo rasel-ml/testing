@@ -46,6 +46,12 @@
     <string name="tooltip_font_metadata">Font Metadata</string>
     <string name="tooltip_glyph_map">Glyph Map</string>
     <string name="tooltip_delete">Delete</string>
+    <string name="tooltip_close">Close</string>
+    <string name="tooltip_sample_text">Sample text</string>
+    <string name="sample_script">Script</string>
+    <string name="sample_language">Language</string>
+    <string name="sample_choose_script">Choose script</string>
+    <string name="sample_choose_language">Choose language</string>
     <string name="tooltip_favorite">Add to Favourites</string>
     <string name="tooltip_reset">Reset</string>
     <string name="tooltip_bold">Bold</string>

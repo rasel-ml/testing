@@ -76,3 +76,9 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 - Glyph grid: combining marks (Mn/Me/Mc) are shown on a dotted circle U+25CC (NBSP if the font has no circle) in `GlyphAdapter.displayText`. Cause of "empty/too low/too high" cells: marks have zero advance, so a wrap_content TextView had width 0 and clipped them. Non-mark glyphs are untouched (no forced alignment). Tap copies the bare character, long-press copies "U+XXXX".
 - Search box in the glyph toolbar is 112dp (hint + Aa/UN toggle).
 - `Marquee.installForTitles(activity)` (called in both activities) gives every toolbar title and `tv_title` the marquee via FragmentLifecycleCallbacks.
+
+## Preview screen layout round
+- Top menu bar: Info · Metadata · Glyph map · Sample text · Favorite · Delete/Close. Title toolbar holds the font name (marquee) and, at the right, "+ Add". Bottom panel row 1: VR · Bold · Italic · size − slider +; row 2: font colour · background · alignment · reset · capture. Hidden controls are GONE so the rest reflows.
+- Ownership rules (`PreviewFragment.renderOwnership`): library font → Favorite + Delete(dialog). Outside font with real write access (`utils/UriAccess.canWrite`: persisted write permission, VIEW-intent write grant, or writable file://) → Add + Delete (permanent-delete confirm) and Metadata Edit visible. Read-only outside font → Delete becomes Close (`ic_close`, just `leave()`), no Add, no Edit (`MetaFragment` uses the same check).
+- Sample text button (`btn_sample`, icon `ic_sample_text` — a placeholder glyph; the user's SVG was not attached) opens `PopupSampleBinding` under it: Script field (scripts from `orderedScriptCodesForFont`, auto-selected when only one) and Language field (`supportedLanguages` ∩ visible ISOs that have a sample); choosing a language replaces the preview text.
+- Gradient colour chips: `GridLayout` subclass recomputes `columnCount` from the measured width (50dp per chip) and is centred.

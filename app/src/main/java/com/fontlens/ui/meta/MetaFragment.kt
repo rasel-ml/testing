@@ -48,8 +48,9 @@ class MetaFragment : Fragment() {
 
     private fun render(id: String) {
         val font = FontRepository.getById(id) ?: return
-        // Only fonts in the library are editable; ones opened from other apps are read-only.
-        binding.btnEdit.visibility = if (FontRepository.isInLibrary(id)) View.VISIBLE else View.GONE
+        // Library fonts are editable; fonts opened from other apps only when the app really holds write access to the URI.
+        val editable = FontRepository.isInLibrary(id) || com.fontlens.utils.UriAccess.canWrite(requireContext(), font.uri)
+        binding.btnEdit.visibility = if (editable) View.VISIBLE else View.GONE
         val rows = META_FIELDS.mapNotNull { (key, _) ->
             val v = font.meta.fieldValue(key)
             if (v.isBlank()) null else metaLabel(requireContext(), key) to v

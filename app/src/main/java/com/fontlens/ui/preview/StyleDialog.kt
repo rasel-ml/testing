@@ -139,7 +139,15 @@ object StyleDialog {
         private val colors = mutableListOf<Int>()         // chip colours (palette + custom ones)
         private val selected = mutableListOf<Int>()       // selection order = gradient order
         private var type = initial?.type ?: GradientType.LINEAR
-        private val grid = GridLayout(ctx).apply { columnCount = 6 }
+        /** Column count follows the width the dialog really offers, so chips never clip or leave a blank strip. */
+        private val grid = object : GridLayout(ctx) {
+            override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+                val avail = MeasureSpec.getSize(widthSpec) - paddingLeft - paddingRight
+                val cols = (avail / px(50)).coerceAtLeast(1)
+                if (columnCount != cols) columnCount = cols
+                super.onMeasure(widthSpec, heightSpec)
+            }
+        }
         private val strip = View(ctx)
         private val typeViews = mutableMapOf<GradientType, TextView>()
 
@@ -150,7 +158,7 @@ object StyleDialog {
             initial?.colors?.forEach { c -> if (c !in colors) colors.add(0, c); selected += c }
             view.addView(TextView(ctx).apply { setText(R.string.gradient_hint); textSize = 12f; setTextColor(p.textMuted) })
             view.addView(strip, LinearLayout.LayoutParams(-1, px(36)).apply { topMargin = px(8); bottomMargin = px(8) })
-            view.addView(grid)
+            view.addView(grid, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
             view.addView(HorizontalScrollView(ctx).apply {
                 isHorizontalScrollBarEnabled = false
                 addView(LinearLayout(ctx).apply {

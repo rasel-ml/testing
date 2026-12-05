@@ -38,6 +38,12 @@ import androidx.navigation.fragment.findNavController
 import com.fontlens.R
 import com.fontlens.data.FontItem
 import com.fontlens.data.FontRepository
+import com.fontlens.data.scriptDisplayName
+import com.fontlens.data.supportedLanguages
+import com.fontlens.databinding.PopupSampleBinding
+import android.widget.ArrayAdapter
+import android.widget.ListPopupWindow
+import com.fontlens.utils.UriAccess
 import com.fontlens.databinding.FragmentPreviewBinding
 import com.fontlens.ui.DeleteFontDialog
 import com.fontlens.utils.FontAxes
@@ -172,14 +178,20 @@ class PreviewFragment : Fragment() {
         binding.btnMeta.setOnClickListener { findNavController().navigate(R.id.metaFragment, args) }
         binding.btnInfo.setOnClickListener { findNavController().navigate(R.id.fontInfoFragment, args) }
 
+        binding.btnSample.setOnClickListener { showSamplePopup(it) }
         binding.btnFavorite.setOnClickListener { FontRepository.toggleFavorite(f.id) }
         binding.btnAddToLibrary.setOnClickListener { addToLibrary() }
         binding.btnDelete.setOnClickListener {
-            DeleteFontDialog.show(
-                requireContext(), f,
-                onRemoveFromLibrary = { FontRepository.hideFromLibrary(setOf(f.id)); leave() },
-                onDeletePermanently = { deleter.delete(listOf(f.uri)) }
-            )
+            val cur = font ?: f
+            when {
+                !FontRepository.isInLibrary(cur.id) && !canWriteExternal -> leave()      // read-only outside font: Close
+                !FontRepository.isInLibrary(cur.id) -> confirmDeleteExternal(cur)
+                else -> DeleteFontDialog.show(
+                    requireContext(), cur,
+                    onRemoveFromLibrary = { FontRepository.hideFromLibrary(setOf(cur.id)); leave() },
+                    onDeletePermanently = { deleter.delete(listOf(cur.uri)) }
+                )
+            }
         }
         binding.btnReset.setOnClickListener { resetStyle(); applyAll() }
         binding.btnCapture.setOnClickListener { capture() }
@@ -220,6 +232,7 @@ class PreviewFragment : Fragment() {
         tooltip(binding.btnMeta, R.string.tooltip_font_metadata)
         tooltip(binding.btnGlyph, R.string.tooltip_glyph_map)
         tooltip(binding.btnDelete, R.string.tooltip_delete)
+        tooltip(binding.btnSample, R.string.tooltip_sample_text)
         tooltip(binding.btnFavorite, R.string.tooltip_favorite)
         tooltip(binding.btnReset, R.string.tooltip_reset)
         tooltip(binding.btnVr, R.string.tooltip_variable_axes)
@@ -237,10 +250,7 @@ class PreviewFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     FontRepository.fonts.collect {
-                        val inLibrary = FontRepository.isInLibrary(f.id)
-                        binding.btnAddToLibrary.visibility = if (!inLibrary) View.VISIBLE else View.GONE
-                        binding.btnDelete.visibility = if (inLibrary) View.VISIBLE else View.GONE
-                        binding.btnFavorite.visibility = if (inLibrary) View.VISIBLE else View.GONE
+                        renderOwnership(font ?: f)
                     }
                 }
                 launch {
@@ -251,6 +261,125 @@ class PreviewFragment : Fragment() {
                     }
                 }
             }
+        }
+    }
+
+    /** Write access to a font opened from another app (checked against the real URI grants). */
+    private var canWriteExternal = false
+
+    /**
+     * Library font: Favorite + Delete. Outside font with write access: Add (title bar) + Delete.
+     * Read-only outside font: Close instead of Delete, no Add, no editing.
+     */
+    private fun renderOwnership(f: FontItem) {
+        val b = _binding ?: return
+        val inLibrary = FontRepository.isInLibrary(f.id)
+        canWriteExternal = !inLibrary && UriAccess.canWrite(requireContext(), f.uri)
+        b.btnFavorite.visibility = if (inLibrary) View.VISIBLE else View.GONE
+        b.btnAddToLibrary.visibility = if (canWriteExternal) View.VISIBLE else View.GONE
+        b.btnDelete.visibility = View.VISIBLE
+        val close = !inLibrary && !canWriteExternal
+        b.btnDelete.setImageResource(if (close) R.drawable.ic_close else R.drawable.ic_delete)
+        val label = getString(if (close) R.string.tooltip_close else R.string.tooltip_delete)
+        b.btnDelete.contentDescription = label
+        TooltipCompat.setTooltipText(b.btnDelete, label)
+    }
+
+    private fun confirmDeleteExternal(f: FontItem) {
+        val name = f.meta.family.ifEmpty { f.displayName }
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.perm_delete_title)
+            .setMessage(getString(R.string.perm_delete_message, name))
+            .setPositiveButton(R.string.delete) { _, _ -> deleter.delete(listOf(f.uri)) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    // ── sample text popup: Script → Language ────────────────────────────────
+
+    private var samplePopup: PopupWindow? = null
+    private var sampleScript: String? = null
+    private var sampleLanguage: String? = null
+
+    private fun showSamplePopup(anchor: View) {
+        val f = font ?: return
+        samplePopup?.let { if (it.isShowing) { it.dismiss(); return } }
+        val scripts = FontRepository.orderedScriptCodesForFont(f)
+        if (scripts.isEmpty()) { toast(getString(R.string.no_results_short)); return }
+        if (sampleScript !in scripts) { sampleScript = null; sampleLanguage = null }
+        if (scripts.size == 1) sampleScript = scripts[0]              // nothing to choose: select it
+
+        val pb = PopupSampleBinding.inflate(LayoutInflater.from(requireContext()))
+        val density = resources.displayMetrics.density
+        val screenW = resources.displayMetrics.widthPixels
+        val margin = (4 * density).toInt()
+        val width = minOf((300 * density).toInt(), screenW - 2 * margin)
+        val popup = PopupWindow(pb.root, width, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.isOutsideTouchable = true
+        popup.elevation = 12f * density
+        popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+
+        fun renderFields() {
+            pb.fieldScript.text = sampleScript?.let { scriptDisplayName(it) }.orEmpty()
+            pb.fieldLanguage.text = sampleLanguage.orEmpty()
+            pb.fieldLanguage.alpha = if (sampleScript == null) 0.5f else 1f
+        }
+        renderFields()
+
+        pb.fieldScript.setOnClickListener {
+            chooseFrom(pb.fieldScript, scripts.map { scriptDisplayName(it) }) { i ->
+                if (sampleScript != scripts[i]) { sampleScript = scripts[i]; sampleLanguage = null }
+                renderFields()
+            }
+        }
+        pb.fieldLanguage.setOnClickListener {
+            val code = sampleScript ?: run { toast(getString(R.string.sample_choose_script)); return@setOnClickListener }
+            val options = sampleOptions(f, code)
+            if (options.isEmpty()) { toast(getString(R.string.no_results_short)); return@setOnClickListener }
+            chooseFrom(pb.fieldLanguage, options.map { it.first }) { i ->
+                sampleLanguage = options[i].first
+                _binding?.etPreview?.setText(options[i].second)
+                renderFields()
+                popup.dismiss()
+            }
+        }
+
+        // Keep the button lit while the dialog hangs from it
+        val p = ThemeManager.activePalette
+        binding.btnSample.imageTintList = ColorStateList.valueOf(p.accent)
+        popup.setOnDismissListener { _binding?.btnSample?.imageTintList = ColorStateList.valueOf(p.textMuted) }
+
+        // Directly under the button, centred on it, never closer than 4dp to a screen edge
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        val centre = loc[0] + anchor.width / 2
+        val left = (centre - width / 2).coerceIn(margin, screenW - margin - width)
+        popup.showAsDropDown(anchor, left - loc[0], 0)
+        samplePopup = popup
+    }
+
+    /** Languages of [scriptCode] that the font supports and that have a sample text: (name, sample). */
+    private fun sampleOptions(f: FontItem, scriptCode: String): List<Pair<String, String>> {
+        val visible = FontRepository.visibleIsos()
+        val langs = supportedLanguages(scriptCode, f.meta.coverage, FontRepository.settings.langOrder)
+            .filter { it.isoCode in visible }
+            .mapNotNull { l -> FontRepository.getSampleForIso(l.isoCode)?.let { l.name to it } }
+        if (langs.isNotEmpty()) return langs
+        // Script without its own language list: offer the script's default sample under the script name
+        return FontRepository.getDefaultSampleForScript(f, scriptCode)?.let { listOf(scriptDisplayName(scriptCode) to it) } ?: emptyList()
+    }
+
+    private fun chooseFrom(anchor: View, items: List<String>, onPick: (Int) -> Unit) {
+        val density = resources.displayMetrics.density
+        ListPopupWindow(requireContext()).also { pw ->
+            pw.anchorView = anchor
+            pw.isModal = true
+            pw.width = anchor.width
+            pw.height = (minOf(items.size, 6) * 44 * density).toInt()
+            pw.setBackgroundDrawable(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.bg_popup))
+            pw.setAdapter(ArrayAdapter(requireContext(), R.layout.item_suggestion, items))
+            pw.setOnItemClickListener { _, _, pos, _ -> pw.dismiss(); onPick(pos) }
+            pw.show()
         }
     }
 
@@ -637,6 +766,7 @@ class PreviewFragment : Fragment() {
 
     override fun onDestroyView() {
         axisPopup?.dismiss(); axisPopup = null
+        samplePopup?.dismiss(); samplePopup = null
         bgImageJob?.cancel()
         _binding = null
         super.onDestroyView()
