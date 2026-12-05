@@ -130,7 +130,6 @@
     <!-- Preview -->
     <string name="apply">Apply</string>
     <string name="font_color">Font Color</string>
-    <string name="font_size_sp">%dsp</string>
     <string name="align_left">Align left</string>
     <string name="align_center">Align center</string>
     <string name="align_right">Align right</string>
@@ -168,7 +167,6 @@
     <string name="copied">Copied: %s</string>
     <string name="glyph_loading">Loading…</string>
     <string name="no_results_short">No results</string>
-    <string name="font_size_sp_default">32sp</string>
     <string name="hidden_below">  Hidden below  </string>
 
     <!-- Sort / dialogs / misc -->

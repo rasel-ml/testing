@@ -218,12 +218,20 @@ class PreviewFragment : Fragment() {
         binding.scrollPreview.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pinBackgroundHeight() }
 
         binding.seekbarSize.max = PreviewState.MAX_SIZE - PreviewState.MIN_SIZE
+        val thumb = SizeThumbDrawable((34 * resources.displayMetrics.density).toInt(), ThemeManager.activePalette.accent)
+        sizeThumb = thumb
+        binding.seekbarSize.thumb = thumb
         binding.seekbarSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) setSize(progress + PreviewState.MIN_SIZE)
+                if (binding.dropSize.visibility == View.VISIBLE) positionDrop()
             }
-            override fun onStartTrackingTouch(sb: SeekBar?) {}
-            override fun onStopTrackingTouch(sb: SeekBar?) {}
+            override fun onStartTrackingTouch(sb: SeekBar?) {
+                binding.dropSize.visibility = View.INVISIBLE
+                positionDrop()
+                binding.dropSize.visibility = View.VISIBLE
+            }
+            override fun onStopTrackingTouch(sb: SeekBar?) { binding.dropSize.visibility = View.GONE }
         })
         binding.btnSizeMinus.setOnClickListener { setSize(PreviewState.fontSize - 2) }
         binding.btnSizePlus.setOnClickListener { setSize(PreviewState.fontSize + 2) }
@@ -429,9 +437,28 @@ class PreviewFragment : Fragment() {
     private fun setSize(raw: Int) {
         val size = raw.coerceIn(PreviewState.MIN_SIZE, PreviewState.MAX_SIZE)
         PreviewState.fontSize = size
-        binding.tvSizeLabel.text = getString(R.string.font_size_sp, size)
+        sizeThumb?.text = size.toString()
+        binding.dropSize.text = size.toString()
         binding.etPreview.textSize = size.toFloat()          // sp
         binding.seekbarSize.progress = size - PreviewState.MIN_SIZE
+    }
+
+    private var sizeThumb: SizeThumbDrawable? = null
+
+    /** Puts the waterdrop right above the slider thumb, kept inside the screen. */
+    private fun positionDrop() {
+        val b = _binding ?: return
+        val sb = b.seekbarSize
+        val root = IntArray(2); val at = IntArray(2)
+        b.root.getLocationInWindow(root); sb.getLocationInWindow(at)
+        val dp = resources.displayMetrics.density
+        val span = sb.width - sb.paddingLeft - sb.paddingRight
+        val ratio = if (sb.max > 0) sb.progress.toFloat() / sb.max else 0f
+        val cx = (at[0] - root[0]) + sb.paddingLeft + ratio * span
+        val thumbTop = (at[1] - root[1]) + sb.height / 2f - 17 * dp
+        val dropW = 56 * dp; val dropH = 68 * dp
+        b.dropSize.translationX = (cx - dropW / 2f).coerceIn(4 * dp, b.root.width - dropW - 4 * dp)
+        b.dropSize.translationY = thumbTop - dropH - 2 * dp
     }
 
     private fun applyColors() {
@@ -608,6 +635,7 @@ class PreviewFragment : Fragment() {
         val b = _binding ?: return
         val any = b.btnVr.visibility == View.VISIBLE || b.btnBold.visibility == View.VISIBLE || b.btnItalic.visibility == View.VISIBLE
         b.dividerGroup.visibility = if (any) View.VISIBLE else View.GONE
+        b.groupStyle.visibility = if (any) View.VISIBLE else View.GONE     // size group then takes the full width
     }
 
     private fun applyTypeface() {
