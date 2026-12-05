@@ -6,6 +6,8 @@ import com.fontlens.data.FontItem
 import com.fontlens.data.FontListItem
 import com.fontlens.data.FontRepository
 import com.fontlens.data.SortOrder
+import com.fontlens.data.scriptDisplayName
+import com.fontlens.utils.SearchQuery
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,32 +32,39 @@ class FontListViewModel : ViewModel() {
 
     private val favoritesOnly = MutableStateFlow(false)
     val query = MutableStateFlow("")
-    val sort = MutableStateFlow(SortOrder.NAME_ASC)
+    /** Shared by Library and Favorites so both screens always sort the same way. */
+    val sort: MutableStateFlow<SortOrder> get() = ListSort.order
+    private val hideFavorites = MutableStateFlow(FontRepository.settings.hideFavoritesFromLibrary)
     val selection = MutableStateFlow<Set<String>>(emptySet())
 
     fun setFavoritesOnly(value: Boolean) { favoritesOnly.value = value }
+    /** Re-reads the "hide favorites from library" setting (it can change in Settings while this screen is stopped). */
+    fun refreshSettings() { hideFavorites.value = FontRepository.settings.hideFavoritesFromLibrary }
+
+    private data class Params(val onlyFavs: Boolean, val hideFavs: Boolean, val query: String, val order: SortOrder)
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val state: StateFlow<UiState> = combine(
         FontRepository.fonts,
         FontRepository.favorites,
-        favoritesOnly,
-        query.debounce { if (it.isEmpty()) 0L else 150L },
-        sort
-    ) { fonts, favs, onlyFavs, q, order -> build(fonts, favs, onlyFavs, q, order) }
+        combine(favoritesOnly, hideFavorites, query.debounce { if (it.isEmpty()) 0L else 150L }, sort, ::Params)
+    ) { fonts, favs, p -> build(fonts, favs, p.onlyFavs, p.hideFavs, p.query, p.order) }
         .flowOn(Dispatchers.Default)
         .combine(FontRepository.ready) { s, ready -> s.copy(loaded = ready) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
+    private fun baseFonts(fonts: List<FontItem>, favs: Set<String>, onlyFavs: Boolean, hideFavs: Boolean): List<FontItem> = when {
+        onlyFavs -> fonts.filter { it.id in favs }
+        hideFavs -> fonts.filter { it.id !in favs }
+        else -> fonts
+    }
+
     private fun build(
-        fonts: List<FontItem>, favs: Set<String>, onlyFavs: Boolean, q: String, order: SortOrder
+        fonts: List<FontItem>, favs: Set<String>, onlyFavs: Boolean, hideFavs: Boolean, q: String, order: SortOrder
     ): UiState {
-        val base = if (onlyFavs) fonts.filter { it.id in favs } else fonts
-        val needle = q.trim()
-        val filtered = if (needle.isEmpty()) base else base.filter {
-            it.displayName.contains(needle, true) || it.meta.family.contains(needle, true) ||
-                it.meta.fullName.contains(needle, true)
-        }
+        val base = baseFonts(fonts, favs, onlyFavs, hideFavs)
+        val query = SearchQuery.parse(q)
+        val filtered = if (query.isEmpty) base else base.filter { query.matches(FontFilter.factsOf(it)) }
         val sorted = when (order) {
             SortOrder.NAME_ASC  -> filtered.sortedBy { it.sortKey }
             SortOrder.NAME_DESC -> filtered.sortedByDescending { it.sortKey }
@@ -75,6 +84,28 @@ class FontListViewModel : ViewModel() {
             out
         }
         return UiState(items, filtered.size, base.size)
+    }
+
+    // ── search suggestions ──────────────────────────────────────────────────
+
+    /** Autocomplete for the command being typed; values come from the fonts shown on this screen. Call off the main thread. */
+    fun suggestions(text: String): List<String> {
+        val fonts by lazy { baseFonts(FontRepository.fonts.value, FontRepository.favorites.value, favoritesOnly.value, hideFavorites.value) }
+        return SearchQuery.suggest(
+            text,
+            scripts = {
+                fonts.flatMap { it.meta.scriptCodes }.groupingBy { it }.eachCount().entries
+                    .sortedByDescending { it.value }.map { scriptDisplayName(it.key) }.distinct()
+            },
+            languages = {
+                fonts.flatMap { FontFilter.languagesOf(it) }.groupingBy { it.first }.eachCount().entries
+                    .sortedByDescending { it.value }.map { it.key }
+            },
+            types = {
+                fonts.flatMap { SearchQuery.subfamilyWords(it.meta.subfamily.ifEmpty { it.meta.weightName }) }
+                    .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+            }
+        )
     }
 
     // ── selection ────────────────────────────────────────────────────────────

@@ -6,12 +6,24 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.ListPopupWindow
+import android.widget.PopupWindow
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.os.bundleOf
-import androidx.core.widget.addTextChangedListener
+import androidx.core.widget.ImageViewCompat
+import android.content.res.ColorStateList
+import androidx.recyclerview.widget.RecyclerView
+import com.fontlens.utils.SearchQuery
+import com.fontlens.utils.ThemeManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -21,15 +33,16 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.fontlens.MainActivity
 import com.fontlens.R
+import android.text.Editable
+import android.text.TextWatcher
 import com.fontlens.data.FontRepository
 import com.fontlens.data.SortOrder
 import com.fontlens.data.ThemeMode
-import com.fontlens.databinding.BottomSheetSortBinding
+import com.fontlens.databinding.PopupSortBinding
 import com.fontlens.databinding.FragmentFontListBinding
 import com.fontlens.ui.DeleteFontDialog
 import com.fontlens.utils.FolderScanner
 import com.fontlens.utils.StorageDeleteHelper
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 
 /**
@@ -88,8 +101,8 @@ class FontListFragment : Fragment() {
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
 
-        binding.etSearch.setText(vm.query.value)
-        binding.etSearch.addTextChangedListener { vm.query.value = it?.toString().orEmpty() }
+        setupSearch()
+        setupScrollToTop()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -98,6 +111,8 @@ class FontListFragment : Fragment() {
                         a.submitList(s.items)
                         binding.tvCount.text = s.shown.toString()
                         val empty = s.loaded && s.items.isEmpty()
+                        // The "+" button is hidden while the Library is empty (the big centred "+" takes over)
+                        if (!favoritesMode) binding.fabAdd.visibility = if (s.loaded && s.total == 0) View.GONE else View.VISIBLE
                         binding.layoutEmpty.visibility = if (empty) View.VISIBLE else View.GONE
                         binding.rvFonts.visibility = if (empty) View.GONE else View.VISIBLE
                         binding.tvEmpty.text = when {
@@ -108,7 +123,7 @@ class FontListFragment : Fragment() {
                         renderSelectionBar(vm.selection.value, s.total)
                     }
                 }
-                launch { FontRepository.favorites.collect { a.setFavorites(it) } }
+                launch { FontRepository.favorites.collect { a.setFavorites(it); renderSelectionBar(vm.selection.value, vm.state.value.total) } }
                 launch {
                     vm.selection.collect { sel ->
                         a.setSelection(sel)
@@ -129,22 +144,27 @@ class FontListFragment : Fragment() {
         if (favoritesMode) {
             binding.fabAdd.visibility = View.GONE
             binding.btnHamburger.visibility = View.GONE
-            binding.btnSort.visibility = View.GONE
-            binding.btnTheme.visibility = View.GONE
             binding.ivEmptyIcon.setImageResource(R.drawable.ic_star_sad)
             binding.ivEmptyIcon.isClickable = false
-            binding.btnSelFavorite.contentDescription = getString(R.string.cd_remove_from_favorites)
+            // No "+" here: the scroll-to-top button takes the corner
+            val lp = binding.fabTop.layoutParams as ConstraintLayout.LayoutParams
+            lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+            lp.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            lp.bottomMargin = (16 * resources.displayMetrics.density).toInt()
+            binding.fabTop.layoutParams = lp
         } else {
             binding.btnHamburger.setOnClickListener { (activity as? MainActivity)?.openDrawer() }
             binding.fabAdd.setOnClickListener { pickFolder.launch(null) }
             binding.ivEmptyIcon.setOnClickListener { pickFolder.launch(null) }
-            binding.btnSort.setOnClickListener { showSortSheet() }
-            applyThemeButton()
-            binding.btnTheme.setOnClickListener {
-                val next = if (FontRepository.settings.themeMode == ThemeMode.NIGHT) ThemeMode.DAY else ThemeMode.NIGHT
-                FontRepository.updateSettings { it.copy(themeMode = next) }
-                requireActivity().recreate()
-            }
+        }
+
+        // Sort and theme buttons behave the same on both screens
+        binding.btnSort.setOnClickListener { showSortPopup(it) }
+        applyThemeButton()
+        binding.btnTheme.setOnClickListener {
+            val next = if (FontRepository.settings.themeMode == ThemeMode.NIGHT) ThemeMode.DAY else ThemeMode.NIGHT
+            FontRepository.updateSettings { it.copy(themeMode = next) }
+            requireActivity().recreate()
         }
 
         binding.btnCancelSelection.setOnClickListener { vm.clearSelection() }
@@ -152,8 +172,9 @@ class FontListFragment : Fragment() {
         binding.btnSelFavorite.setOnClickListener {
             val ids = vm.selection.value
             if (ids.isEmpty()) return@setOnClickListener
-            FontRepository.setFavorite(ids, !favoritesMode)
-            toast(resources.getQuantityString(if (favoritesMode) R.plurals.toast_removed_favorites else R.plurals.toast_added_favorites, ids.size, ids.size))
+            val unfavorite = allFavorites(ids)
+            FontRepository.setFavorite(ids, !unfavorite)
+            toast(resources.getQuantityString(if (unfavorite) R.plurals.toast_removed_favorites else R.plurals.toast_added_favorites, ids.size, ids.size))
             vm.clearSelection()
         }
         binding.btnSelDelete.setOnClickListener { confirmDeleteSelection() }
@@ -170,7 +191,22 @@ class FontListFragment : Fragment() {
         binding.toolbarNormal.visibility = if (selecting) View.GONE else View.VISIBLE
         binding.toolbarSelection.visibility = if (selecting) View.VISIBLE else View.GONE
         binding.searchLayout.visibility = if (selecting) View.GONE else View.VISIBLE
-        if (selecting) binding.tvSelectedCount.text = getString(R.string.selected_count, sel.size, total)
+        if (selecting) suggestPopup?.dismiss()
+        if (selecting) {
+            binding.tvSelectedCount.text = getString(R.string.selected_count, sel.size, total)
+            // Filled star = "remove from favorites" (everything selected is a favorite, always true on Favorites)
+            val unfav = allFavorites(sel)
+            binding.btnSelFavorite.setImageResource(if (unfav) R.drawable.ic_star else R.drawable.ic_star_outline)
+            ImageViewCompat.setImageTintList(binding.btnSelFavorite,
+                if (unfav) ColorStateList.valueOf(ThemeManager.activePalette.accent)
+                else androidx.appcompat.content.res.AppCompatResources.getColorStateList(requireContext(), R.color.ic_tint_secondary))
+            binding.btnSelFavorite.contentDescription = getString(if (unfav) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites)
+        }
+    }
+
+    private fun allFavorites(ids: Set<String>): Boolean {
+        val favs = FontRepository.favorites.value
+        return ids.isNotEmpty() && ids.all { it in favs }
     }
 
     private fun renderScan(s: FolderScanner.State) {
@@ -247,38 +283,140 @@ class FontListFragment : Fragment() {
         }, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showSortSheet() {
-        val dialog = BottomSheetDialog(requireContext(), R.style.Theme_FontLens_BottomSheet)
-        val sb = BottomSheetSortBinding.inflate(LayoutInflater.from(requireContext()))
-        dialog.setContentView(sb.root)
-        when (vm.sort.value) {
-            SortOrder.NAME_ASC -> sb.rbNameAsc
-            SortOrder.NAME_DESC -> sb.rbNameDesc
-            SortOrder.DATE_ASC -> sb.rbDateAsc
-            SortOrder.DATE_DESC -> sb.rbDateDesc
-            SortOrder.FOLDER -> sb.rbFolder
-        }.isChecked = true
-        sb.rgSort.setOnCheckedChangeListener { _, id ->
-            vm.sort.value = when (id) {
-                R.id.rb_name_desc -> SortOrder.NAME_DESC
-                R.id.rb_date_asc -> SortOrder.DATE_ASC
-                R.id.rb_date_desc -> SortOrder.DATE_DESC
-                R.id.rb_folder -> SortOrder.FOLDER
-                else -> SortOrder.NAME_ASC
-            }
-            dialog.dismiss()
+    /** Floating popup under the Sort button: "Sort by" (Name/Date/Folder) and "Order" (Ascending/Descending). */
+    private fun showSortPopup(anchor: View) {
+        val pb = PopupSortBinding.inflate(LayoutInflater.from(requireContext()))
+        val popup = PopupWindow(pb.root, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.isOutsideTouchable = true
+        popup.elevation = 12f * resources.displayMetrics.density
+
+        val current = vm.sort.value
+        val field = ListSort.fieldOf(current)
+        val asc = when (current) {
+            SortOrder.NAME_DESC, SortOrder.DATE_DESC -> false
+            SortOrder.FOLDER -> true            // folders have a single order
+            else -> true
         }
-        dialog.show()
+        when (field) {
+            ListSort.Field.NAME -> pb.rbFieldName
+            ListSort.Field.DATE -> pb.rbFieldDate
+            ListSort.Field.FOLDER -> pb.rbFieldFolder
+        }.isChecked = true
+        (if (asc) pb.rbOrderAsc else pb.rbOrderDesc).isChecked = true
+        if (field == ListSort.Field.FOLDER) {
+            // Folder sorting has one fixed order (ascending); show that but do not offer a choice
+            pb.rbOrderAsc.isEnabled = false; pb.rbOrderDesc.isEnabled = false
+            pb.rgSortOrder.alpha = 0.4f
+        }
+
+        pb.rgSortField.setOnCheckedChangeListener { _, id ->
+            ListSort.select(when (id) {
+                R.id.rb_field_date -> ListSort.Field.DATE
+                R.id.rb_field_folder -> ListSort.Field.FOLDER
+                else -> ListSort.Field.NAME
+            }, null)
+            popup.dismiss()
+        }
+        pb.rgSortOrder.setOnCheckedChangeListener { _, id ->
+            ListSort.select(field, id == R.id.rb_order_asc)
+            popup.dismiss()
+        }
+        popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        popup.showAsDropDown(anchor, 0, 0, Gravity.END)
+    }
+
+    // ── search box: autocomplete for filter commands ─────────────────────────
+
+    private var suggestJob: Job? = null
+    private var suggestPopup: ListPopupWindow? = null
+
+    private fun setupSearch() {
+        binding.etSearch.setText(vm.query.value)
+        binding.etSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: Editable?) {
+                val text = e?.toString().orEmpty()
+                vm.query.value = text
+                updateSuggestions(text)
+            }
+        })
+        binding.etSearch.setOnFocusChangeListener { _, focused ->
+            if (focused) updateSuggestions(binding.etSearch.text?.toString().orEmpty()) else suggestPopup?.dismiss()
+        }
+    }
+
+    private fun updateSuggestions(text: String) {
+        suggestJob?.cancel()
+        suggestJob = viewLifecycleOwner.lifecycleScope.launch {
+            val items = withContext(Dispatchers.Default) { vm.suggestions(text) }
+            if (_binding == null) return@launch
+            if (items.isEmpty() || !binding.etSearch.hasFocus()) { suggestPopup?.dismiss(); return@launch }
+            val popup = suggestPopup ?: ListPopupWindow(requireContext()).also { pw ->
+                pw.anchorView = binding.searchLayout
+                pw.isModal = false                                    // keep typing while it is open
+                pw.inputMethodMode = ListPopupWindow.INPUT_METHOD_NEEDED
+                pw.setBackgroundDrawable(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.bg_popup))
+                pw.setOnItemClickListener { _, _, pos, _ ->
+                    val picked = pw.listView?.adapter?.getItem(pos) as? String ?: return@setOnItemClickListener
+                    val et = binding.etSearch
+                    val updated = SearchQuery.apply(et.text?.toString().orEmpty(), picked)
+                    et.setText(updated)
+                    et.setSelection(updated.length)
+                }
+                suggestPopup = pw
+            }
+            popup.setAdapter(ArrayAdapter(requireContext(), R.layout.item_suggestion, items))
+            popup.width = binding.searchLayout.width
+            popup.height = ListPopupWindow.WRAP_CONTENT
+            popup.show()
+            popup.listView?.divider = null
+        }
+    }
+
+    // ── scroll to top ────────────────────────────────────────────────────────
+
+    private fun setupScrollToTop() {
+        val density = resources.displayMetrics.density
+        val threshold = 600 * density
+        var shown = false
+        fun setShown(show: Boolean) {
+            if (show == shown) return
+            shown = show
+            val fab = binding.fabTop
+            if (show) {
+                fab.alpha = 0f; fab.visibility = View.VISIBLE
+                fab.animate().alpha(1f).setDuration(150).start()
+            } else {
+                fab.animate().alpha(0f).setDuration(150).withEndAction { if (!shown) fab.visibility = View.GONE }.start()
+            }
+        }
+        binding.rvFonts.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                setShown(rv.computeVerticalScrollOffset() > threshold)
+            }
+        })
+        binding.fabTop.setOnClickListener {
+            val lm = binding.rvFonts.layoutManager as LinearLayoutManager
+            // Smooth-scrolling across thousands of rows is slow and jumpy: jump close, then glide the rest
+            if (lm.findFirstVisibleItemPosition() > 20) binding.rvFonts.scrollToPosition(20)
+            binding.rvFonts.smoothScrollToPosition(0)
+        }
     }
 
     private fun toast(msg: String) { context?.let { Toast.makeText(it, msg, Toast.LENGTH_SHORT).show() } }
 
     override fun onResume() {
         super.onResume()
-        if (_binding != null && !favoritesMode) applyThemeButton()   // may have changed in Settings
+        if (_binding != null) {
+            applyThemeButton()          // may have changed in Settings
+            vm.refreshSettings()        // "hide favorites from library" may have changed in Settings
+        }
     }
 
     override fun onDestroyView() {
+        suggestPopup?.dismiss()
+        suggestPopup = null
         binding.rvFonts.adapter = null
         adapter = null
         _binding = null

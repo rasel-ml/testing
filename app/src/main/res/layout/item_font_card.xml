@@ -34,8 +34,8 @@
                 android:layout_weight="1"
                 android:textColor="?attr/textPrimary"
                 android:textSize="15sp"
-                android:maxLines="1"
-                android:ellipsize="marquee" />
+                android:singleLine="true"
+                android:ellipsize="end" />
 
             <!-- Font type badge — wrap_content, sits before the name -->
             <TextView

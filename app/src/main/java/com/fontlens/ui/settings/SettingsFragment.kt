@@ -143,6 +143,9 @@ class SettingsFragment : Fragment() {
         binding.switchGlyphWhitespace.isChecked = s.glyphShowWhitespace
         binding.switchGlyphWhitespace.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(glyphShowWhitespace = on) } }
 
+        binding.switchHideFavorites.isChecked = s.hideFavoritesFromLibrary
+        binding.switchHideFavorites.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(hideFavoritesFromLibrary = on) } }
+
         binding.switchPreferMeta.isChecked = s.preferMetaSample
         updateBuiltinDesc(s.preferMetaSample)
         binding.switchPreferMeta.setOnCheckedChangeListener { _, on ->

@@ -167,11 +167,16 @@
 
     <!-- Sort / dialogs / misc -->
     <string name="sort_by">SORT BY</string>
-    <string name="sort_name_asc">Name  A → Z</string>
-    <string name="sort_name_desc">Name  Z → A</string>
-    <string name="sort_date_asc">Date  Oldest first</string>
-    <string name="sort_date_desc">Date  Newest first</string>
-    <string name="sort_folder">Folder</string>
+    <string name="sort_order">ORDER</string>
+    <string name="sort_field_name">Name</string>
+    <string name="sort_field_date">Date</string>
+    <string name="sort_field_folder">Folder</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="cd_scroll_to_top">Scroll to top</string>
+    <string name="settings_library">LIBRARY</string>
+    <string name="pref_hide_favorites">Hide favorites from library</string>
+    <string name="pref_hide_favorites_summary">Favorite fonts are listed only on the Favorites screen. Files are not touched</string>
     <string name="delete_permanently">Delete Permanently</string>
     <string name="edit_action">✎ Edit</string>
     <string name="no_metadata">No metadata found in this font.</string>

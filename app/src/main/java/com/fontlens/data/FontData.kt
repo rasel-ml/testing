@@ -29,6 +29,8 @@ data class AppSettings(
     val glyphShowEmpty: Boolean = false,
     /** Show whitespace / invisible formatting characters in the glyph map. */
     val glyphShowWhitespace: Boolean = false,
+    /** Favourited fonts are listed only on the Favorites screen, not in the Library. */
+    val hideFavoritesFromLibrary: Boolean = false,
     val folderRecursive: Boolean = true,
     val colorTheme: ColorTheme = ColorTheme.GREEN,
     val themeMode: ThemeMode = ThemeMode.DAY,

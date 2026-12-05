@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.launch
 import com.fontlens.R
+import com.fontlens.ui.Marquee
 import com.fontlens.data.FontItem
 import com.fontlens.data.FontListItem
 import com.fontlens.data.FontRepository
@@ -124,9 +125,11 @@ class FontListAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = getItem(position)) {
-            is FontListItem.FolderHeader ->
-                (holder as HeaderVH).b.tvFolderHeader.text =
-                    item.path.ifEmpty { holder.itemView.context.getString(R.string.folder_root) }
+            is FontListItem.FolderHeader -> {
+                val tv = (holder as HeaderVH).b.tvFolderHeader
+                tv.text = item.path.ifEmpty { holder.itemView.context.getString(R.string.folder_root) }
+                Marquee.apply(tv)
+            }
             is FontListItem.Font -> bindFont(holder as FontVH, item.font)
         }
     }
@@ -164,6 +167,7 @@ class FontListAdapter(
             ssb.setSpan(RelativeSizeSpan(0.82f), start, ssb.length, 0)
         }
         b.tvFontName.text = ssb
+        Marquee.apply(b.tvFontName)
 
         // File-type badge
         val ext = font.uri.path?.substringAfterLast('.', "")?.lowercase()
