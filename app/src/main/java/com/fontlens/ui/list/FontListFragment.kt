@@ -340,11 +340,10 @@ class FontListFragment : Fragment() {
             popup.dismiss()
         }
         popup.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
-        // Right edge under the Sort button, but never closer than 4dp to either side of the screen
+        // Directly under the Sort button, flush to the right side of the screen with a 4dp margin
         val loc = IntArray(2)
         anchor.getLocationOnScreen(loc)
-        val right = minOf(loc[0] + anchor.width, screenW - margin)
-        val left = maxOf(right - width, margin)
+        val left = screenW - margin - width
         popup.showAsDropDown(anchor, left - loc[0], 0)
     }
 
