@@ -19,16 +19,16 @@
         app:title="@string/metadata"
         app:titleTextColor="?attr/textPrimary">
 
-        <TextView
+        <ImageView
             android:id="@+id/btn_edit"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:layout_gravity="end"
-            android:layout_marginEnd="12dp"
-            android:text="@string/edit_action"
-            android:textSize="14sp"
-            android:textColor="?attr/accentColor"
-            android:padding="8dp"
+            android:layout_marginEnd="8dp"
+            android:padding="10dp"
+            android:src="@drawable/ic_edit"
+            android:contentDescription="@string/edit_action"
+            app:tint="?attr/accentColor"
             android:clickable="true"
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless" />

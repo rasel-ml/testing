@@ -544,7 +544,7 @@ class PreviewFragment : Fragment() {
         binding.etPreview.justificationMode =
             if (a == PreviewState.ALIGN_JUSTIFY) Layout.JUSTIFICATION_MODE_INTER_WORD else Layout.JUSTIFICATION_MODE_NONE
         val p = ThemeManager.activePalette
-        binding.btnAlign.setImageResource(alignIcon(a))
+        // The toolbar button always shows the generic alignment icon; the tint shows whether a non-default alignment is active
         binding.btnAlign.imageTintList = ColorStateList.valueOf(if (a != PreviewState.ALIGN_LEFT) p.accent else p.textMuted)
     }
 
@@ -562,8 +562,8 @@ class PreviewFragment : Fragment() {
         val vrActive = axes.any { axisValue(it) != it.default }
         binding.btnVr.imageTintList = ColorStateList.valueOf(if (vrActive) p.accent else p.textMuted)
         binding.btnVr.setBackgroundResource(if (vrActive) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
-        binding.btnBold.setTextColor(if (bold) p.accent else p.textMuted)
-        binding.btnItalic.setTextColor(if (italic) p.accent else p.textMuted)
+        binding.btnBold.imageTintList = ColorStateList.valueOf(if (bold) p.accent else p.textMuted)
+        binding.btnItalic.imageTintList = ColorStateList.valueOf(if (italic) p.accent else p.textMuted)
         binding.btnBold.setBackgroundResource(if (bold) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
         binding.btnItalic.setBackgroundResource(if (italic) R.drawable.bg_style_btn_active else R.drawable.bg_style_btn)
     }

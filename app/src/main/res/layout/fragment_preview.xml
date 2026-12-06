@@ -39,20 +39,17 @@
                 android:letterSpacing="0.04" />
 
             <!-- Add to library: only for fonts opened from other apps that the app may write to -->
-            <TextView
+            <ImageView
                 android:id="@+id/btn_add_to_library"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/add_to_library"
-                android:textSize="12sp"
-                android:textColor="?attr/colorOnPrimary"
-                android:background="@drawable/bg_accent_btn"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="5dp"
-                android:paddingBottom="5dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginEnd="12dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:padding="10dp"
+                android:src="@drawable/ic_add_to_library"
+                android:contentDescription="@string/add_to_library"
+                app:tint="?attr/accentColor"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="8dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:visibility="gone" />
@@ -258,32 +255,31 @@
                     android:clickable="true"
                     android:focusable="true" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/btn_bold"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="4dp"
-                    android:gravity="center"
-                    android:text="B"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/textMuted"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_bold"
+                    android:contentDescription="@string/tooltip_bold"
+                    app:tint="?attr/textMuted"
+                    android:scaleType="fitCenter"
                     android:background="@drawable/bg_style_btn"
                     android:clickable="true"
                     android:focusable="true" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/btn_italic"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="I"
-                    android:textSize="16sp"
-                    android:textStyle="italic"
-                    android:fontFamily="serif"
-                    android:textColor="?attr/textMuted"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_italic"
+                    android:contentDescription="@string/tooltip_italic"
+                    app:tint="?attr/textMuted"
+                    android:scaleType="fitCenter"
                     android:background="@drawable/bg_style_btn"
                     android:clickable="true"
                     android:focusable="true" />
@@ -306,15 +302,15 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
 
-                <TextView
+                <ImageView
                     android:id="@+id/btn_size_minus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:gravity="center"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_minus"
                     android:contentDescription="@string/cd_decrease_size"
-                    android:text="−"
-                    android:textSize="20sp"
-                    android:textColor="?attr/textSecondary"
+                    app:tint="?attr/textSecondary"
+                    android:scaleType="fitCenter"
                     android:background="@drawable/bg_style_btn"
                     android:clickable="true"
                     android:focusable="true" />
@@ -335,15 +331,15 @@
                     android:progress="24"
                     android:progressTint="?attr/colorPrimary" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/btn_size_plus"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:gravity="center"
+                    android:padding="11dp"
+                    android:src="@drawable/ic_add"
                     android:contentDescription="@string/cd_increase_size"
-                    android:text="+"
-                    android:textSize="20sp"
-                    android:textColor="?attr/textSecondary"
+                    app:tint="?attr/textSecondary"
+                    android:scaleType="fitCenter"
                     android:background="@drawable/bg_style_btn"
                     android:clickable="true"
                     android:focusable="true" />
@@ -373,14 +369,13 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:text="A"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/textPrimary" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_font_color"
+                    app:tint="?attr/textPrimary" />
 
                 <View
                     android:id="@+id/font_color_indicator"
@@ -402,14 +397,13 @@
                 android:clickable="true"
                 android:focusable="true">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:text="@string/bg_button"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/textPrimary" />
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_background"
+                    app:tint="?attr/textPrimary" />
 
                 <View
                     android:id="@+id/bg_color_indicator"
@@ -442,7 +436,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
                 android:padding="10dp"
-                android:src="@drawable/ic_refresh"
+                android:src="@drawable/ic_reset"
                 android:contentDescription="@string/tooltip_reset"
                 app:tint="?attr/textMuted"
                 android:background="@drawable/bg_style_btn"

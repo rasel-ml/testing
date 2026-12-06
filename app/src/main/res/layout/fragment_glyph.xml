@@ -65,16 +65,19 @@
                 android:singleLine="true" />
 
             <!-- Single toggle button — "Aa" (char) or "UN" (unicode), inside the search box on right -->
-            <TextView
+            <ImageView
                 android:id="@+id/btn_search_toggle"
                 android:layout_width="36dp"
                 android:layout_height="26dp"
                 android:layout_gravity="end|center_vertical"
                 android:layout_marginEnd="4dp"
-                android:gravity="center"
-                android:text="Aa"
-                android:textSize="11sp"
-                android:textStyle="bold"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_letter_aa"
+                android:contentDescription="@string/cd_search_mode"
                 android:clickable="true"
                 android:focusable="true" />
 
@@ -241,15 +244,15 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
+        <ImageView
             android:id="@+id/btn_prev"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:gravity="center"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_left"
             android:contentDescription="@string/cd_previous_page"
-            android:text="‹"
-            android:textSize="22sp"
-            android:textColor="?attr/textSecondary"
+            app:tint="?attr/textSecondary"
             android:background="@drawable/bg_style_btn"
             android:clickable="true"
             android:focusable="true" />
@@ -264,15 +267,15 @@
             android:textSize="13sp"
             android:text="1 / 1" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btn_next"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:gravity="center"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_arrow_right"
             android:contentDescription="@string/cd_next_page"
-            android:text="›"
-            android:textSize="22sp"
-            android:textColor="?attr/textSecondary"
+            app:tint="?attr/textSecondary"
             android:background="@drawable/bg_style_btn"
             android:clickable="true"
             android:focusable="true" />

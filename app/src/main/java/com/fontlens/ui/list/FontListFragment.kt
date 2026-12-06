@@ -161,7 +161,7 @@ class FontListFragment : Fragment() {
         }
 
         binding.btnCancelSelection.setOnClickListener { vm.clearSelection() }
-        binding.btnSelectAll.setOnClickListener { vm.selectAllShown() }
+        binding.btnSelectAll.setOnClickListener { vm.toggleSelectAll() }
         binding.btnSelFavorite.setOnClickListener {
             val ids = vm.selection.value
             if (ids.isEmpty()) return@setOnClickListener
@@ -208,6 +208,10 @@ class FontListFragment : Fragment() {
         if (selecting) suggestPopup?.dismiss()
         if (selecting) {
             binding.tvSelectedCount.text = getString(R.string.selected_count, sel.size, total)
+            val shownIds = vm.state.value.items.mapNotNullTo(HashSet()) { (it as? FontListItem.Font)?.font?.id }
+            val allSel = shownIds.isNotEmpty() && sel.containsAll(shownIds)
+            binding.btnSelectAll.setImageResource(if (allSel) R.drawable.ic_unselect_all else R.drawable.ic_select_all)
+            binding.btnSelectAll.contentDescription = getString(if (allSel) R.string.unselect_all else R.string.select_all)
             // Filled star = "remove from favorites" (everything selected is a favorite, always true on Favorites)
             val unfav = allFavorites(sel)
             binding.btnSelFavorite.setImageResource(if (unfav) R.drawable.ic_star else R.drawable.ic_star_outline)

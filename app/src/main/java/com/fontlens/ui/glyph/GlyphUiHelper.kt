@@ -447,7 +447,7 @@ class GlyphUiHelper(
 
     private fun styleToggleBtn(p: ThemeManager.Palette, dp: Float) {
         val isChar = searchMode == "char"
-        binding.btnSearchToggle.text = if (isChar) "Aa" else "UN"
+        binding.btnSearchToggle.setImageResource(if (isChar) R.drawable.ic_letter_aa else R.drawable.ic_unicode)
         // Round button: cornerRadius = 50% makes it a pill/circle
         val bg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -456,6 +456,6 @@ class GlyphUiHelper(
                 Color.red(p.accent), Color.green(p.accent), Color.blue(p.accent)))
         }
         binding.btnSearchToggle.background = bg
-        binding.btnSearchToggle.setTextColor(p.accent)
+        binding.btnSearchToggle.imageTintList = android.content.res.ColorStateList.valueOf(p.accent)
     }
 }

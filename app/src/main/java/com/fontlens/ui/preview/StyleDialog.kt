@@ -284,7 +284,7 @@ object StyleDialog {
                 iv.setImageDrawable(null); iv.tag = position
                 if (position == names.size) {                       // custom image
                     iv.scaleType = ImageView.ScaleType.CENTER
-                    iv.setImageResource(R.drawable.ic_add)
+                    iv.setImageResource(R.drawable.ic_add_image)
                     iv.imageTintList = ColorStateList.valueOf(p.textMuted)
                     iv.contentDescription = ctx.getString(R.string.texture_custom_image)
                     iv.background = GradientDrawable().apply {

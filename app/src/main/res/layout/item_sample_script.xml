@@ -79,7 +79,7 @@
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:layout_marginStart="8dp"
-                    android:src="@drawable/ic_refresh"
+                    android:src="@drawable/ic_reset"
                     android:background="@drawable/bg_icon_btn"
                     android:backgroundTint="?attr/accentDim"
                     app:tint="#FFFFFF"

@@ -113,6 +113,10 @@ class FontListViewModel : ViewModel() {
     fun toggleSelected(id: String) { selection.value = selection.value.let { if (id in it) it - id else it + id } }
     fun startSelection(id: String) { if (selection.value.isEmpty()) selection.value = setOf(id) }
     fun clearSelection() { selection.value = emptySet() }
+    fun toggleSelectAll() {
+        val shown = state.value.items.mapNotNullTo(HashSet()) { (it as? FontListItem.Font)?.font?.id }
+        selection.value = if (shown.isNotEmpty() && selection.value.containsAll(shown)) emptySet() else shown
+    }
     fun selectAllShown() {
         selection.value = state.value.items.mapNotNullTo(HashSet()) { (it as? FontListItem.Font)?.font?.id }
     }

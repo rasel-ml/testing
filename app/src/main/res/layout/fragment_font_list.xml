@@ -25,15 +25,14 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <TextView
+            <ImageView
                 android:id="@+id/btn_hamburger"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:gravity="center"
+                android:padding="13dp"
                 android:contentDescription="@string/cd_open_folders"
-                android:text="☰"
-                android:textSize="20sp"
-                android:textColor="?attr/textSecondary"
+                android:src="@drawable/ic_hamburger"
+                app:tint="?attr/textSecondary"
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?attr/selectableItemBackgroundBorderless" />
@@ -122,14 +121,14 @@
                 android:textSize="15sp"
                 android:text="@string/selected_count_zero" />
 
-            <TextView
+            <ImageView
                 android:id="@+id/btn_select_all"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/select_all"
-                android:textColor="?attr/accentColor"
-                android:textSize="13sp"
-                android:padding="8dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
+                android:contentDescription="@string/select_all"
+                android:src="@drawable/ic_select_all"
+                app:tint="?attr/accentColor"
                 android:clickable="true"
                 android:focusable="true"
                 android:background="?attr/selectableItemBackgroundBorderless" />
