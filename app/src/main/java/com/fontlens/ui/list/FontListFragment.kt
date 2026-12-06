@@ -33,6 +33,7 @@ import com.fontlens.MainActivity
 import com.fontlens.R
 import android.text.Editable
 import android.text.TextWatcher
+import com.fontlens.data.FontListItem
 import com.fontlens.data.FontRepository
 import com.fontlens.data.SortOrder
 import com.fontlens.data.ThemeMode
