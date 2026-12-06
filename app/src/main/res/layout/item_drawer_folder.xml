@@ -48,7 +48,7 @@
         android:id="@+id/btn_remove_folder"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:padding="14dp"
+        android:padding="12dp"
         android:contentDescription="@string/remove"
         android:src="@drawable/ic_close"
         app:tint="?attr/textMuted"

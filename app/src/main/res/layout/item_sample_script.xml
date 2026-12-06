@@ -82,7 +82,7 @@
                     android:src="@drawable/ic_reset"
                     android:background="@drawable/bg_icon_btn"
                     android:backgroundTint="?attr/accentDim"
-                    app:tint="#FFFFFF"
+                    app:tint="?attr/accentColor"
                     android:padding="5dp"
                     android:contentDescription="Restore default"
                     android:scaleType="fitCenter" />

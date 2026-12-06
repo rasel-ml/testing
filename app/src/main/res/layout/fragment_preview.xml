@@ -15,7 +15,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:navigationIcon="@drawable/ic_back"
+        app:navigationIcon="@drawable/ic_back_nav"
         app:navigationIconTint="?attr/textSecondary"
         app:title=""
         app:titleTextColor="?attr/textPrimary">
@@ -127,7 +127,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:padding="11dp"
+            android:padding="12dp"
             android:src="@drawable/ic_star_outline"
             app:tint="?attr/textMuted"
             android:clickable="true"
@@ -375,7 +375,7 @@
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_font_color"
-                    app:tint="?attr/textPrimary" />
+                    app:tint="?attr/textMuted" />
 
                 <View
                     android:id="@+id/font_color_indicator"
@@ -403,7 +403,7 @@
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_background"
-                    app:tint="?attr/textPrimary" />
+                    app:tint="?attr/textMuted" />
 
                 <View
                     android:id="@+id/bg_color_indicator"
