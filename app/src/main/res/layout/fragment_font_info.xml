@@ -95,6 +95,14 @@
                 android:orientation="vertical"
                 android:visibility="gone" />
 
+            <!-- Miscellaneous section (always last; filled by code) -->
+            <LinearLayout
+                android:id="@+id/section_misc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
         </LinearLayout>
 
     </ScrollView>

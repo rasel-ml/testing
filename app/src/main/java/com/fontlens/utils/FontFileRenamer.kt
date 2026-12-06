@@ -25,6 +25,36 @@ object FontFileRenamer {
         }?.takeIf { it.isNotBlank() }
     } catch (_: Exception) { null }
 
+    /** File size in bytes, or -1 when unknown. */
+    fun fileSize(ctx: Context, uri: Uri): Long = try {
+        when (uri.scheme) {
+            "file" -> uri.path?.let { File(it).length() } ?: -1L
+            "content" -> ctx.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+                if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L
+            } ?: -1L
+            else -> -1L
+        }
+    } catch (_: Exception) { -1L }
+
+    /**
+     * Best-effort readable location. External-storage document ids ("primary:Fonts/a.ttf") become real paths;
+     * other providers fall back to the stored folder label plus the file name, then to the decoded URI.
+     */
+    fun displayPath(ctx: Context, uri: Uri, folderLabel: String): String {
+        if (uri.scheme == "file") return uri.path.orEmpty()
+        try {
+            if (uri.authority == "com.android.externalstorage.documents") {
+                val id = DocumentsContract.getDocumentId(uri)
+                val vol = id.substringBefore(':'); val rel = id.substringAfter(':', "")
+                val root = if (vol.equals("primary", true)) "/storage/emulated/0" else "/storage/$vol"
+                return if (rel.isEmpty()) root else "$root/$rel"
+            }
+        } catch (_: Exception) {}
+        val name = fileName(ctx, uri)
+        if (folderLabel.isNotBlank() && name != null) return folderLabel.trimEnd('/') + "/" + name
+        return Uri.decode(uri.toString())
+    }
+
     /** Renames the file itself; the extension of [currentFileName] is always preserved. Blocking: call off the main thread. */
     fun rename(ctx: Context, uri: Uri, currentFileName: String, newBase: String): Result {
         val base = FileNames.sanitizeBase(newBase) ?: return Result.Failure("invalid file name")

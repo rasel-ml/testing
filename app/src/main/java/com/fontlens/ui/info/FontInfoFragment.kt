@@ -57,6 +57,8 @@ class FontInfoFragment : Fragment() {
         text(binding.rowChars, R.string.supported_chars, "%,d".format(m.coverage.size))
         text(binding.rowTables, R.string.font_tables, m.tables.joinToString(", "))
 
+        showMiscSection(binding.sectionMisc, font.uri, font.folderPath)
+
         // OpenType features: counts of what the font declares (shown only when something was found).
         viewLifecycleOwner.lifecycleScope.launch {
             val feats = FontFeaturesLoader.load(requireContext().applicationContext, font.id, font.uri)
@@ -76,6 +78,34 @@ class FontInfoFragment : Fragment() {
                 _binding?.let { showVariableSection(it.sectionVariable, axes, ::bool, ::text) }
             }
         }
+    }
+
+    /** File size and location; always the last section. */
+    private fun showMiscSection(section: android.widget.LinearLayout, uri: android.net.Uri, folderPath: String) {
+        val ctx = requireContext()
+        val dp = resources.displayMetrics.density
+        val p = com.fontlens.utils.ThemeManager.activePalette
+        val size = com.fontlens.utils.FontFileRenamer.fileSize(ctx, uri)
+        val path = com.fontlens.utils.FontFileRenamer.displayPath(ctx, uri, folderPath)
+        section.removeAllViews()
+        section.addView(android.widget.TextView(ctx).apply {
+            setText(R.string.misc_section)
+            setTextColor(p.accent); textSize = 11f; letterSpacing = 0.12f
+            setPadding((16 * dp).toInt(), (20 * dp).toInt(), (16 * dp).toInt(), (6 * dp).toInt())
+        })
+        section.addView(View(ctx).apply {
+            setBackgroundColor(p.divider)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, (1 * dp).toInt()).apply { marginStart = (16 * dp).toInt() }
+        })
+        val inflater = LayoutInflater.from(ctx)
+        fun row(label: Int, value: String) {
+            val r = ItemInfoRowBinding.inflate(inflater, section, false)
+            r.tvInfoKey.setText(label); r.tvInfoValue.text = value
+            section.addView(r.root)
+        }
+        row(R.string.misc_font_size, if (size >= 0) android.text.format.Formatter.formatFileSize(ctx, size) + " (" + "%,d".format(size) + " B)" else getString(R.string.misc_unknown))
+        row(R.string.misc_font_path, path.ifEmpty { getString(R.string.misc_unknown) })
+        section.visibility = View.VISIBLE
     }
 
     private fun showFeaturesSection(section: android.widget.LinearLayout, f: FontFeatures) {
