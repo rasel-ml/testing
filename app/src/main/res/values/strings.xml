@@ -100,6 +100,18 @@
     <!-- Settings -->
     <string name="settings_appearance">APPEARANCE</string>
     <string name="settings_display">GLYPH MAP</string>
+    <string name="settings_backup">BACKUP &amp; RESTORE</string>
+    <string name="settings_backup_title">Back up settings</string>
+    <string name="settings_backup_desc">Save settings and favorites to an XML file</string>
+    <string name="settings_restore_title">Restore from backup</string>
+    <string name="settings_restore_desc">Load settings and favorites from a backup file</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">Backup failed: %s</string>
+    <string name="restore_invalid">Can\'t restore: %s</string>
+    <string name="restore_done">Restored settings and %1$d favorites (%2$d skipped, not in library)</string>
+    <string name="settings_dedicated_external">Dedicated Sample Text for External Fonts</string>
+    <string name="settings_dedicated_external_desc">Use your own text for fonts opened from other apps</string>
+    <string name="settings_dedicated_external_hint">Sample text for external fonts</string>
     <string name="settings_sample_text">SAMPLE TEXT</string>
     <string name="settings_language_detection">LANGUAGE DETECTION</string>
     <string name="settings_folder_scanning">FOLDER SCANNING</string>
@@ -115,7 +127,7 @@
     <string name="color_blue">Blue</string>
     <string name="color_red">Red</string>
     <string name="color_yellow">Yellow</string>
-    <string name="settings_builtin_sample">Use Built-in Sample Text</string>
+    <string name="settings_builtin_sample">Use Embedded Sample Text</string>
     <string name="settings_builtin_sample_on">ON: the font\'s embedded sample text is shown when available</string>
     <string name="settings_builtin_sample_off">OFF: your own sample texts (by language priority) are used</string>
     <string name="settings_edit_samples_desc">Edit texts and set language priority order</string>

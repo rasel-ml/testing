@@ -36,7 +36,10 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DAY,
     val preferMetaSample: Boolean = false,
     /** Percent of a script's block that must be covered for the font to count as supporting it. */
-    val langCoverageThreshold: Int = 40
+    val langCoverageThreshold: Int = 60,
+    /** Use [dedicatedExternalSampleText] for fonts opened from other apps (library fonts are unaffected). */
+    val dedicatedExternalSample: Boolean = false,
+    val dedicatedExternalSampleText: String = ""
 )
 
 /** Display name for each script code */

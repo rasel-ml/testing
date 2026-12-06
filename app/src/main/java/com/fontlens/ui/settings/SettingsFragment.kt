@@ -34,6 +34,67 @@ class SettingsFragment : Fragment() {
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
 
+    private val createBackup = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/xml")
+    ) { uri -> if (uri != null) writeBackup(uri) }
+
+    private val openBackup = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) readBackup(uri) }
+
+    private fun writeBackup(uri: android.net.Uri) {
+        val ctx = requireContext().applicationContext
+        val xml = com.fontlens.utils.BackupXml.write(FontRepository.settings, FontRepository.favorites.value)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val err = withContext(Dispatchers.IO) {
+                try {
+                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
+                        ?: return@withContext "cannot open the file"
+                    null
+                } catch (e: Exception) { e.message ?: e.javaClass.simpleName }
+            }
+            Toast.makeText(ctx, if (err == null) ctx.getString(R.string.backup_saved) else ctx.getString(R.string.backup_failed, err), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun readBackup(uri: android.net.Uri) {
+        val ctx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Read + validate off the main thread; nothing is applied unless the whole file is valid.
+            val parsed = withContext(Dispatchers.IO) {
+                try {
+                    val max = com.fontlens.utils.BackupXml.MAX_BYTES
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { ins ->
+                        val buf = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(8192); var total = 0
+                        while (true) {
+                            val n = ins.read(chunk); if (n < 0) break
+                            total += n; if (total > max) return@use null
+                            buf.write(chunk, 0, n)
+                        }
+                        buf.toByteArray()
+                    }
+                    if (bytes == null) com.fontlens.utils.BackupXml.Parsed.Invalid("file is too large or unreadable")
+                    else com.fontlens.utils.BackupXml.parse(bytes, FontRepository.settings)
+                } catch (e: Exception) {
+                    com.fontlens.utils.BackupXml.Parsed.Invalid(e.message ?: "unreadable file")
+                }
+            }
+            when (parsed) {
+                is com.fontlens.utils.BackupXml.Parsed.Invalid ->
+                    Toast.makeText(ctx, ctx.getString(R.string.restore_invalid, parsed.reason), Toast.LENGTH_LONG).show()
+                is com.fontlens.utils.BackupXml.Parsed.Ok -> {
+                    val inLibrary = FontRepository.getAll().mapTo(HashSet()) { it.id }
+                    val (keep, skipped) = parsed.backup.favorites.partition { it in inLibrary }
+                    FontRepository.updateSettings { parsed.backup.settings }
+                    FontRepository.setFavorite(keep.filter { !FontRepository.isFavorite(it) }, true)   // set semantics: no duplicates
+                    Toast.makeText(ctx, ctx.getString(R.string.restore_done, keep.size, skipped.size), Toast.LENGTH_LONG).show()
+                    activity?.recreate()          // re-applies theme colours/mode and list settings
+                }
+            }
+        }
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
         return binding.root
@@ -48,6 +109,11 @@ class SettingsFragment : Fragment() {
         renderThreshold(s)
         binding.rowEditSamples.setOnClickListener { findNavController().navigate(R.id.sampleManagerFragment) }
         binding.btnReanalyse.setOnClickListener { reanalyse() }
+        binding.rowBackup.setOnClickListener {
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+            createBackup.launch("fontlens-backup-$stamp.xml")
+        }
+        binding.rowRestore.setOnClickListener { openBackup.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) }
         binding.tvVersion.text = getString(R.string.settings_version, appVersion())
     }
 
@@ -152,6 +218,23 @@ class SettingsFragment : Fragment() {
             FontRepository.updateSettings { it.copy(preferMetaSample = on) }
             updateBuiltinDesc(on)
         }
+
+        binding.switchDedicatedExternal.isChecked = s.dedicatedExternalSample
+        binding.inputDedicatedExternal.visibility = if (s.dedicatedExternalSample) View.VISIBLE else View.GONE
+        binding.etDedicatedExternal.setText(s.dedicatedExternalSampleText)
+        binding.switchDedicatedExternal.setOnCheckedChangeListener { _, on ->
+            FontRepository.updateSettings { it.copy(dedicatedExternalSample = on) }
+            binding.inputDedicatedExternal.visibility = if (on) View.VISIBLE else View.GONE
+        }
+        binding.etDedicatedExternal.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(c: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun onTextChanged(c: CharSequence?, a: Int, b: Int, d: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) {
+                val text = e?.toString().orEmpty()
+                if (text != FontRepository.settings.dedicatedExternalSampleText)
+                    FontRepository.updateSettings { it.copy(dedicatedExternalSampleText = text) }
+            }
+        })
 
         binding.switchRecursive.isChecked = s.folderRecursive
         binding.switchRecursive.setOnCheckedChangeListener { _, on -> FontRepository.updateSettings { it.copy(folderRecursive = on) } }

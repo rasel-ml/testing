@@ -317,6 +317,9 @@ object FontRepository {
     fun getSampleText(font: FontItem): String {
         val s = settings
         val m = font.meta
+        // Fonts opened from other apps (not in the library) may use a dedicated text; blank falls through to the automatic choice
+        if (s.dedicatedExternalSample && s.dedicatedExternalSampleText.isNotBlank() && !isInLibrary(font.id))
+            return s.dedicatedExternalSampleText
         if (s.preferMetaSample && m.sampleText.isNotEmpty()) return m.sampleText
         val visible = visibleIsos()
         val fromSupported = s.langOrder.firstNotNullOfOrNull { iso ->
