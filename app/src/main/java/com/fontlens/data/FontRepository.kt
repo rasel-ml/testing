@@ -225,6 +225,13 @@ object FontRepository {
         return gone.size
     }
 
+    /** After the underlying file was renamed: same font (id, favourites, settings), new location. */
+    fun updateFontUri(fontId: String, newUri: Uri) {
+        _fonts.update { cur -> cur.map { if (it.id == fontId) it.copy(uri = newUri) else it } }
+        tempFonts[fontId]?.let { tempFonts[fontId] = it.copy(uri = newUri) }
+        requestCacheSave()
+    }
+
     fun updateFontMeta(fontId: String, newMeta: FontMeta) {
         _fonts.update { cur ->
             cur.map { if (it.id == fontId) it.copy(meta = newMeta, displayName = newMeta.family.ifEmpty { it.displayName }) else it }

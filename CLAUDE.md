@@ -92,3 +92,9 @@ Offline Android font viewer/inspector. Kotlin 1.9.24, AGP 8.4.0, Gradle 8.7, min
 - Buttons that used to be TextViews (hamburger, select-all, bold, italic, size ±, add-to-library, edit, glyph search toggle, pagination, drawer row icons) are now ImageViews; don't use `.text`/`setTextColor` on them.
 - Icon drawables are normalised so the glyph fills ~78% of a square viewport (wrapped in a translate `<group>`), so equal view padding gives equal visual size. Path data must use space-separated arc flags (Android's parser breaks on compact flags like `0051`; this crashed the glyph search-mode toggle).
 - Toolbar back arrow uses `ic_back_nav` (tint `?attr/textMuted` baked in) because `app:navigationIconTint` is ignored by `androidx.appcompat.widget.Toolbar`.
+
+## Preview slider / toolbar split, Metadata file name & copy
+- Size slider thumb is 26dp; `SizeThumbDrawable.showText=false` while dragging (number only in the DropView), true again on release.
+- Preview first row: style group vs size group weights are set in `updateGroupDivider()` by visible style-button count (3→50/50, 2→36/64, 1→20/80, 0→size group 100%).
+- Metadata: first row "File Name" (base name, no extension) from `FontFileRenamer.fileName`; editable in MetaEditFragment. Saving renames the real file (`DocumentsContract.renameDocument` for content URIs, `File.renameTo` for file URIs), keeps the extension, then `FontRepository.updateFontUri` (id/favourites unchanged) and invalidates the typeface cache. Name validation lives in pure `FileNames` (unit-tested in `FileNamesTest`).
+- Tapping a metadata label copies the tag name, tapping the value copies the value (toast "Copied: …"); neither triggers editing.

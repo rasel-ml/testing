@@ -1,6 +1,9 @@
 package com.fontlens.ui.meta
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.widget.Toast
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +29,13 @@ fun metaLabel(ctx: Context, key: String): String = ctx.getString(when (key) {
     else -> R.string.meta_unknown
 })
 
+fun copyToClipboard(ctx: Context, text: String) {
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText("metadata", text))
+    val shown = if (text.length > 40) text.take(40) + "…" else text
+    Toast.makeText(ctx, ctx.getString(R.string.meta_copied, shown), Toast.LENGTH_SHORT).show()
+}
+
 class MetaAdapter(private val items: List<Pair<String, String>>) : RecyclerView.Adapter<MetaAdapter.VH>() {
 
     class VH(val binding: ItemMetaRowBinding) : RecyclerView.ViewHolder(binding.root)
@@ -34,8 +44,12 @@ class MetaAdapter(private val items: List<Pair<String, String>>) : RecyclerView.
         VH(ItemMetaRowBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.binding.tvKey.text = items[position].first
-        holder.binding.tvValue.text = items[position].second
+        val (key, value) = items[holder.bindingAdapterPosition.coerceAtLeast(0)]
+        holder.binding.tvKey.text = key
+        holder.binding.tvValue.text = value
+        // Each part copies only itself; neither opens the editor.
+        holder.binding.tvKey.setOnClickListener { copyToClipboard(it.context, key) }
+        holder.binding.tvValue.setOnClickListener { copyToClipboard(it.context, value) }
     }
 
     override fun getItemCount() = items.size

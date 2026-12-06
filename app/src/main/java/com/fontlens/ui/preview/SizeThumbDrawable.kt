@@ -13,6 +13,10 @@ class SizeThumbDrawable(private val sizePx: Int, private val accent: Int) : Draw
     var text: String = ""
         set(value) { if (field != value) { field = value; invalidateSelf() } }
 
+    /** False while the user is dragging; the number then lives only in the floating drop. */
+    var showText: Boolean = true
+        set(value) { if (field != value) { field = value; invalidateSelf() } }
+
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER; isFakeBoldText = true
@@ -27,6 +31,7 @@ class SizeThumbDrawable(private val sizePx: Int, private val accent: Int) : Draw
         val cx = b.exactCenterX(); val cy = b.exactCenterY()
         val r = minOf(b.width(), b.height()) / 2f
         canvas.drawCircle(cx, cy, r, fill)
+        if (!showText) return
         ink.textSize = r * if (text.length >= 3) 0.78f else 0.95f
         canvas.drawText(text, cx, cy - (ink.descent() + ink.ascent()) / 2f, ink)
     }

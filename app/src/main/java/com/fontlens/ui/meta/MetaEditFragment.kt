@@ -40,6 +40,20 @@ class MetaEditFragment : Fragment() {
 
         fields.clear()
         val inflater = LayoutInflater.from(requireContext())
+
+        // File name (without extension): renames the real file when saved
+        val currentFileName = com.fontlens.utils.FontFileRenamer.fileName(requireContext(), font.uri)
+        val (fileBase, fileExt) = currentFileName?.let { com.fontlens.utils.FileNames.split(it) } ?: ("" to "")
+        var fileRow: ItemEditFieldBinding? = null
+        if (currentFileName != null) {
+            val row = ItemEditFieldBinding.inflate(inflater, binding.formContainer, false)
+            row.tvFieldLabel.text = getString(R.string.meta_file_name)
+            row.etFieldValue.setText(fileBase)
+            row.etFieldValue.inputType = android.text.InputType.TYPE_CLASS_TEXT
+            if (fileExt.isNotEmpty()) row.inputLayout.helperText = getString(R.string.meta_file_name_hint, fileExt)
+            binding.formContainer.addView(row.root)
+            fileRow = row
+        }
         for ((key, _) in META_FIELDS) {
             val row = ItemEditFieldBinding.inflate(inflater, binding.formContainer, false)
             val value = original.fieldValue(key)
@@ -56,13 +70,45 @@ class MetaEditFragment : Fragment() {
                 val text = row.etFieldValue.text?.toString().orEmpty()
                 if (text != original.fieldValue(key)) updates[key] = text
             }
-            if (updates.isEmpty()) { findNavController().popBackStack(); return@setOnClickListener }
+            val newBase = fileRow?.etFieldValue?.text?.toString()?.trim().orEmpty()
+            val renameWanted = fileRow != null && newBase != fileBase
+            if (renameWanted && com.fontlens.utils.FileNames.sanitizeBase(newBase) == null) {
+                fileRow?.inputLayout?.error = getString(R.string.meta_invalid_filename)
+                return@setOnClickListener
+            }
+            fileRow?.inputLayout?.error = null
+            if (updates.isEmpty() && !renameWanted) { findNavController().popBackStack(); return@setOnClickListener }
 
             binding.btnSave.isEnabled = false
             val ctx = requireContext().applicationContext
             val appScope = viewLifecycleOwner.lifecycleScope
             appScope.launch {
-                val result = FontMetadataEditor.write(ctx, font.uri, updates, FontRepository.settings.langCoverageThreshold)
+                // Rename first so the metadata write targets the file's new location
+                if (renameWanted) {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.fontlens.utils.FontFileRenamer.rename(ctx, font.uri, currentFileName!!, newBase)
+                    }
+                    when (r) {
+                        is com.fontlens.utils.FontFileRenamer.Result.Success -> {
+                            if (r.newUri != font.uri) {
+                                FontRepository.updateFontUri(font.id, r.newUri)
+                                TypefaceLoader.invalidate(font.id)
+                            }
+                        }
+                        is com.fontlens.utils.FontFileRenamer.Result.Failure -> {
+                            Toast.makeText(ctx, ctx.getString(R.string.meta_rename_failed, r.reason), Toast.LENGTH_LONG).show()
+                            _binding?.btnSave?.isEnabled = true
+                            return@launch
+                        }
+                    }
+                    if (updates.isEmpty()) {
+                        Toast.makeText(ctx, R.string.meta_saved, Toast.LENGTH_SHORT).show()
+                        if (_binding != null) findNavController().popBackStack()
+                        return@launch
+                    }
+                }
+                val target = FontRepository.getById(font.id)?.uri ?: font.uri
+                val result = FontMetadataEditor.write(ctx, target, updates, FontRepository.settings.langCoverageThreshold)
                 when (result) {
                     is EditResult.Success -> {
                         TypefaceLoader.invalidate(font.id)

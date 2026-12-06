@@ -162,6 +162,11 @@
     <string name="meta_designer_url">Designer URL</string>
     <string name="meta_sample_text">Sample Text</string>
     <string name="meta_unknown">Other</string>
+    <string name="meta_file_name">File Name</string>
+    <string name="meta_file_name_hint">Extension %s is kept</string>
+    <string name="meta_copied">Copied: %s</string>
+    <string name="meta_rename_failed">Couldn\'t rename file: %s</string>
+    <string name="meta_invalid_filename">Invalid file name</string>
     <string name="meta_saved">Metadata saved</string>
     <string name="meta_save_failed">Couldn\'t save: %s</string>
 

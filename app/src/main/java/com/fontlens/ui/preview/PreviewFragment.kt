@@ -218,7 +218,7 @@ class PreviewFragment : Fragment() {
         binding.scrollPreview.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> pinBackgroundHeight() }
 
         binding.seekbarSize.max = PreviewState.MAX_SIZE - PreviewState.MIN_SIZE
-        val thumb = SizeThumbDrawable((34 * resources.displayMetrics.density).toInt(), ThemeManager.activePalette.accent)
+        val thumb = SizeThumbDrawable((26 * resources.displayMetrics.density).toInt(), ThemeManager.activePalette.accent)
         sizeThumb = thumb
         binding.seekbarSize.thumb = thumb
         binding.seekbarSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -227,11 +227,12 @@ class PreviewFragment : Fragment() {
                 if (binding.dropSize.visibility == View.VISIBLE) positionDrop()
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {
+                thumb.showText = false
                 binding.dropSize.visibility = View.INVISIBLE
                 positionDrop()
                 binding.dropSize.visibility = View.VISIBLE
             }
-            override fun onStopTrackingTouch(sb: SeekBar?) { binding.dropSize.visibility = View.GONE }
+            override fun onStopTrackingTouch(sb: SeekBar?) { binding.dropSize.visibility = View.GONE; thumb.showText = true }
         })
         binding.btnSizeMinus.setOnClickListener { setSize(PreviewState.fontSize - 2) }
         binding.btnSizePlus.setOnClickListener { setSize(PreviewState.fontSize + 2) }
@@ -455,7 +456,7 @@ class PreviewFragment : Fragment() {
         val span = sb.width - sb.paddingLeft - sb.paddingRight
         val ratio = if (sb.max > 0) sb.progress.toFloat() / sb.max else 0f
         val cx = (at[0] - root[0]) + sb.paddingLeft + ratio * span
-        val thumbTop = (at[1] - root[1]) + sb.height / 2f - 17 * dp
+        val thumbTop = (at[1] - root[1]) + sb.height / 2f - 13 * dp
         val dropW = 56 * dp; val dropH = 68 * dp
         b.dropSize.translationX = (cx - dropW / 2f).coerceIn(4 * dp, b.root.width - dropW - 4 * dp)
         b.dropSize.translationY = thumbTop - dropH - 2 * dp
@@ -636,6 +637,12 @@ class PreviewFragment : Fragment() {
         val any = b.btnVr.visibility == View.VISIBLE || b.btnBold.visibility == View.VISIBLE || b.btnItalic.visibility == View.VISIBLE
         b.dividerGroup.visibility = if (any) View.VISIBLE else View.GONE
         b.groupStyle.visibility = if (any) View.VISIBLE else View.GONE     // size group then takes the full width
+        // Share of the row: 3 style buttons 50/50, 2 → 36/64, 1 → 20/80, none → size group alone (100%)
+        val n = listOf(b.btnVr, b.btnBold, b.btnItalic).count { it.visibility == View.VISIBLE }
+        val style = when (n) { 3 -> 50f; 2 -> 36f; 1 -> 20f; else -> 0f }
+        (b.groupStyle.layoutParams as LinearLayout.LayoutParams).weight = style
+        (b.groupSize.layoutParams as LinearLayout.LayoutParams).weight = 100f - style
+        b.groupStyle.requestLayout()
     }
 
     private fun applyTypeface() {

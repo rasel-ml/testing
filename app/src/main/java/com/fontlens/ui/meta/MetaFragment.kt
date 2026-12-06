@@ -51,9 +51,13 @@ class MetaFragment : Fragment() {
         // Library fonts are editable; fonts opened from other apps only when the app really holds write access to the URI.
         val editable = FontRepository.isInLibrary(id) || com.fontlens.utils.UriAccess.canWrite(requireContext(), font.uri)
         binding.btnEdit.visibility = if (editable) View.VISIBLE else View.GONE
-        val rows = META_FIELDS.mapNotNull { (key, _) ->
+        val fileBase = com.fontlens.utils.FontFileRenamer.fileName(requireContext(), font.uri)
+            ?.let { com.fontlens.utils.FileNames.split(it).first }
+        val rows = ArrayList<Pair<String, String>>()
+        if (fileBase != null) rows.add(getString(R.string.meta_file_name) to fileBase)
+        META_FIELDS.forEach { (key, _) ->
             val v = font.meta.fieldValue(key)
-            if (v.isBlank()) null else metaLabel(requireContext(), key) to v
+            if (v.isNotBlank()) rows.add(metaLabel(requireContext(), key) to v)
         }
         binding.tvEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         binding.rvMeta.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
